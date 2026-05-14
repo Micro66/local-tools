@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IP Subnet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07090b;--surface:#0e1218;--surface2:#141a22;--border:#1c2530;--text:#a8b8c8;--muted:#4e6070;--subtle:#1e2830;--amber:#e89428;--amber-lo:rgba(232,148,40,.1);--green:#46b06e;--mono:'IBM Plex Mono','Courier New',monospace;--display:'Bebas Neue',var(--mono)}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);font-size:13px;line-height:1.55;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:radial-gradient(circle,rgba(28,37,48,.9)1px,transparent 1px);background-size:28px 28px;background-position:14px 14px;pointer-events:none;z-index:0}
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.06)2px,rgba(0,0,0,.06)4px);pointer-events:none;z-index:999}
+.page{position:relative;z-index:1;max-width:800px;margin:0 auto;padding:0 36px 60px}
+.header{display:flex;align-items:center;justify-content:space-between;padding:28px 0;border-bottom:1px solid var(--border);margin-bottom:32px}
+.header-left{display:flex;align-items:center;gap:14px}
+.header-back{color:var(--muted);font-size:18px;text-decoration:none;transition:color .15s;padding:4px 8px;border-radius:3px}
+.header-back:hover{color:var(--amber);background:var(--amber-lo)}
+.header-title{font-family:var(--display);font-size:28px;letter-spacing:.06em;color:#fff}
+.header-title .em{color:var(--amber)}
+.header-meta{font-size:10px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
+.toolbar{display:flex;align-items:center;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+.tool-btn{background:var(--surface2);border:1px solid var(--border);border-radius:3px;padding:5px 12px;color:var(--text);font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.06em;cursor:pointer;transition:all .15s;white-space:nowrap}
+.tool-btn:hover{border-color:var(--amber);color:var(--amber);background:var(--amber-lo)}
+.tool-btn.primary{background:var(--amber);border-color:var(--amber);color:#000}
+.tool-btn.primary:hover{background:#f0a030;border-color:#f0a030}
+.input-row{display:flex;gap:10px;align-items:center;margin-bottom:20px;flex-wrap:wrap}
+.ip-input{background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:10px 12px;color:var(--text);font-family:var(--mono);font-size:14px;outline:none;transition:border-color .15s;width:200px}
+.ip-input:focus{border-color:var(--amber)}
+.ip-input::placeholder{color:var(--muted)}
+.ip-input.small{width:70px;text-align:center}
+.slash{color:var(--muted);font-size:18px}
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:600px){.result-grid{grid-template-columns:1fr}}
+.result-card{background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:14px}
+.result-name{font-size:10px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}
+.result-val{font-size:15px;color:#fff;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.result-val .copy{background:none;border:none;color:var(--amber);font-size:10px;cursor:pointer;padding:2px 6px;border-radius:2px;transition:background .15s}
+.result-val .copy:hover{background:var(--amber-lo)}
+.result-note{font-size:11px;color:var(--muted);margin-top:6px}
+.range-bar{height:6px;background:var(--surface2);border-radius:3px;margin-top:10px;position:relative;overflow:hidden}
+.range-fill{position:absolute;left:0;top:0;bottom:0;background:var(--amber);border-radius:3px}
+.range-label{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:6px}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="header">
+    <div class="header-left">
+      <a class="header-back" href="index.html">&#8592;</a>
+      <span class="header-title">IP <span class="em">SUBNET</span></span>
+    </div>
+    <span class="header-meta">IPv4 / CIDR / Range</span>
+  </header>
+  <div class="input-row">
+    <input class="ip-input" id="ip" placeholder="192.168.1.1" value="192.168.1.1" oninput="calc()">
+    <span class="slash">/</span>
+    <input class="ip-input small" id="cidr" placeholder="24" value="24" oninput="calc()">
+    <button class="tool-btn primary" onclick="calc()">计算</button>
+    <button class="tool-btn" onclick="copyAll()">复制全部</button>
+    <button class="tool-btn" onclick="clearAll()">清空</button>
+  </div>
+  <div class="result-grid" id="results">
+    <div class="result-card"><div class="result-name">IP 地址 (十进制)</div><div class="result-val" id="r-ip">--</div></div>
+    <div class="result-card"><div class="result-name">IP 地址 (二进制)</div><div class="result-val" id="r-bin">--</div></div>
+    <div class="result-card"><div class="result-name">子网掩码</div><div class="result-val" id="r-mask">-- <button class="copy" onclick="copyEl('r-mask')">复制</button></div></div>
+    <div class="result-card"><div class="result-name">网络地址</div><div class="result-val" id="r-net">-- <button class="copy" onclick="copyEl('r-net')">复制</button></div></div>
+    <div class="result-card"><div class="result-name">广播地址</div><div class="result-val" id="r-bcast">-- <button class="copy" onclick="copyEl('r-bcast')">复制</button></div></div>
+    <div class="result-card"><div class="result-name">可用主机数</div><div class="result-val" id="r-hosts">--</div></div>
+    <div class="result-card"><div class="result-name">首个可用 IP</div><div class="result-val" id="r-first">-- <button class="copy" onclick="copyEl('r-first')">复制</button></div></div>
+    <div class="result-card"><div class="result-name">末个可用 IP</div><div class="result-val" id="r-last">-- <button class="copy" onclick="copyEl('r-last')">复制</button></div></div>
+    <div class="result-card" style="grid-column:1/-1">
+      <div class="result-name">可用范围</div>
+      <div class="result-val" id="r-range">--</div>
+      <div class="range-bar"><div class="range-fill" id="range-bar" style="width:0%"></div></div>
+      <div class="range-label"><span id="range-start">0.0.0.0</span><span id="range-end">255.255.255.255</span></div>
+      <div class="result-note" id="range-note"></div>
+    </div>
+  </div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+function ip2int(ip){return ip.split('.').reduce((a,b)=>(a<<8)+parseInt(b,10),0)>>>0}
+function int2ip(n){return [(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255].join('.')}
+function maskFromCidr(c){return c>=0&&c<=32?(0xFFFFFFFF<<(32-c))>>>0:0}
+function calc(){const ipStr=$('ip').value.trim();const cidr=parseInt($('cidr').value,10);
+  if(!ipStr||isNaN(cidr)||cidr<0||cidr>32){return}
+  let ipNum;try{ipNum=ip2int(ipStr)}catch(e){return}
+  const mask=maskFromCidr(cidr);const bcast=ipNum|(~mask>>>0);const net=ipNum&mask;
+  const first=cidr>=31?net:net+1;const last=cidr>=31?bcast:bcast-1;const hosts=cidr>=31?(cidr===32?1:2):Math.max(0,last-first+1);
+  $('r-ip').textContent=ipStr;$('r-bin').textContent=ipNum.toString(2).padStart(32,'0').replace(/(\d{8})(?=\d)/g,'$1.');
+  $('r-mask').childNodes[0].textContent=int2ip(mask)+' / '+cidr;$('r-net').childNodes[0].textContent=int2ip(net);$('r-bcast').childNodes[0].textContent=int2ip(bcast);
+  $('r-hosts').textContent=hosts.toLocaleString();$('r-first').childNodes[0].textContent=int2ip(first);$('r-last').childNodes[0].textContent=int2ip(last);
+  $('r-range').textContent=int2ip(first)+' - '+int2ip(last);
+  const total=0xFFFFFFFF>>>0;const pct=(bcast-net)/total*100;$('range-bar').style.width=pct+'%';$('range-start').textContent=int2ip(net);$('range-end').textContent=int2ip(bcast);
+  let note='';if(cidr===32)note='/32 主机路由，仅单个地址。';else if(cidr===31)note='/31 点对点链路 (RFC 3021)。';else if(cidr===30)note='/30 常用于 WAN 链路 (2 可用主机)。';else if(cidr===24)note='/24 常见子网 (254 可用主机)。';else if(cidr<=8)note='大型网络，主机数量极多。';$('range-note').textContent=note;
+  localStorage.setItem('ip-subnet',JSON.stringify({ip:ipStr,cidr:$('cidr').value}))
+}
+function copyEl(id){const el=$(id);const txt=el.childNodes[0].textContent.trim();if(txt&&txt!=='--')navigator.clipboard.writeText(txt).catch(()=>{})}
+function copyAll(){const parts=[];['r-net','r-mask','r-bcast','r-first','r-last'].forEach(id=>{const txt=$(id).childNodes[0].textContent.trim();if(txt&&txt!=='--')parts.push(txt)});if(parts.length)navigator.clipboard.writeText(parts.join('\n')).catch(()=>{})}
+function clearAll(){$('ip').value='';$('cidr').value='';['r-ip','r-bin','r-hosts','r-range'].forEach(id=>$(id).textContent='--');['r-net','r-mask','r-bcast','r-first','r-last'].forEach(id=>$(id).childNodes[0].textContent='-- ');$('range-bar').style.width='0%';localStorage.removeItem('ip-subnet')}
+window.addEventListener('DOMContentLoaded',()=>{const raw=localStorage.getItem('ip-subnet');if(!raw)return;try{const d=JSON.parse(raw);if(d.ip)$('ip').value=d.ip;if(d.cidr)$('cidr').value=d.cidr;calc()}catch(e){}});
+</script>
+</body>
+</html>

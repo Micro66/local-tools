@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Image Base64</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07090b;--surface:#0e1218;--surface2:#141a22;--border:#1c2530;--text:#a8b8c8;--muted:#4e6070;--subtle:#1e2830;--amber:#e89428;--amber-lo:rgba(232,148,40,.1);--green:#46b06e;--red:#d73a49;--mono:'IBM Plex Mono','Courier New',monospace;--display:'Bebas Neue',var(--mono)}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);font-size:13px;line-height:1.55;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:radial-gradient(circle,rgba(28,37,48,.9)1px,transparent 1px);background-size:28px 28px;background-position:14px 14px;pointer-events:none;z-index:0}
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.06)2px,rgba(0,0,0,.06)4px);pointer-events:none;z-index:999}
+.page{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:0 36px 60px}
+.header{display:flex;align-items:center;justify-content:space-between;padding:28px 0;border-bottom:1px solid var(--border);margin-bottom:32px}
+.header-left{display:flex;align-items:center;gap:14px}
+.header-back{color:var(--muted);font-size:18px;text-decoration:none;transition:color .15s;padding:4px 8px;border-radius:3px}
+.header-back:hover{color:var(--amber);background:var(--amber-lo)}
+.header-title{font-family:var(--display);font-size:28px;letter-spacing:.06em;color:#fff}
+.header-title .em{color:var(--amber)}
+.header-meta{font-size:10px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
+.toolbar{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.tool-btn{background:var(--surface2);border:1px solid var(--border);border-radius:3px;padding:5px 12px;color:var(--text);font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.06em;cursor:pointer;transition:all .15s;white-space:nowrap}
+.tool-btn:hover{border-color:var(--amber);color:var(--amber);background:var(--amber-lo)}
+.tool-btn.primary{background:var(--amber);border-color:var(--amber);color:#000}
+.tool-btn.primary:hover{background:#f0a030;border-color:#f0a030}
+.tool-btn.danger{border-color:var(--red);color:var(--red)}
+.tool-btn.danger:hover{background:rgba(215,58,73,.1)}
+.drop-zone{border:2px dashed var(--border);border-radius:3px;padding:40px;text-align:center;color:var(--muted);font-size:12px;transition:border-color .2s,background .2s;margin-bottom:14px;cursor:pointer}
+.drop-zone:hover,.drop-zone.dragover{border-color:var(--amber);background:var(--amber-lo);color:var(--text)}
+.preview-wrap{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.preview-box{flex:1;min-width:280px;background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:14px}
+.preview-box img{max-width:100%;max-height:300px;display:block;margin:0 auto}
+.preview-label{font-size:10px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;margin-bottom:8px}
+.output-box{width:100%;min-height:120px;background:var(--surface2);border:1px solid var(--border);border-radius:3px;padding:12px 14px;color:var(--text);font-family:var(--mono);font-size:11px;line-height:1.5;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.status-bar{padding:8px 14px;border-radius:3px;font-size:11px;display:flex;align-items:center;gap:8px;margin-bottom:10px;min-height:32px}
+.status-ok{background:rgba(70,176,110,.1);color:var(--green);border:1px solid rgba(70,176,110,.2)}
+.status-empty{background:transparent;border:1px dashed var(--border);color:var(--muted)}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="header">
+    <div class="header-left">
+      <a class="header-back" href="index.html">&#8592;</a>
+      <span class="header-title">IMAGE <span class="em">BASE64</span></span>
+    </div>
+    <span class="header-meta">Drop / Preview / Data URL</span>
+  </header>
+  <div class="toolbar">
+    <button class="tool-btn" onclick="copyOut()">复制 Data URL</button>
+    <button class="tool-btn danger" onclick="clearAll()">清空</button>
+  </div>
+  <div id="status" class="status-bar status-empty">拖拽图片到下方或点击选择</div>
+  <div class="drop-zone" id="drop-zone">
+    <div style="font-size:24px;margin-bottom:8px">&#128206;</div>
+    <div>拖拽图片到这里 或 点击选择文件</div>
+    <input type="file" id="file-input" accept="image/*" style="display:none" onchange="handleFile(this.files[0])">
+  </div>
+  <div class="preview-wrap" id="preview-wrap" style="display:none">
+    <div class="preview-box">
+      <div class="preview-label">预览</div>
+      <img id="preview-img" alt="preview">
+    </div>
+    <div class="preview-box">
+      <div class="preview-label">信息</div>
+      <div id="img-info" style="font-size:12px;color:var(--text);line-height:1.8"></div>
+    </div>
+  </div>
+  <div class="preview-label">Base64 Data URL</div>
+  <div class="output-box" id="output" style="min-height:80px">(无)</div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+function setStatus(type,html){const el=$('status');el.className='status-bar status-'+type;el.innerHTML=html}
+const dz=$('drop-zone');dz.addEventListener('click',()=>$('file-input').click());
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('dragover')});
+dz.addEventListener('dragleave',()=>dz.classList.remove('dragover'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('dragover');const f=e.dataTransfer.files[0];if(f)handleFile(f)});
+function handleFile(file){if(!file||!file.type.startsWith('image/')){setStatus('err','&#10060; 请选择图片文件');return}
+  const reader=new FileReader();
+  reader.onload=()=>{const url=reader.result;$('preview-img').src=url;$('output').textContent=url;$('preview-wrap').style.display='';
+    $('img-info').innerHTML='名称: '+file.name+'<br>类型: '+file.type+'<br>大小: '+(file.size/1024).toFixed(1)+' KB';
+    setStatus('ok','&#10003; 转换成功');localStorage.setItem('img-base64',JSON.stringify({url,name:file.name,type:file.type,size:file.size}))};
+  reader.readAsDataURL(file)}
+function copyOut(){const t=$('output').textContent;if(t&&t!=='(无)')navigator.clipboard.writeText(t).catch(()=>{})}
+function clearAll(){$('preview-img').src='';$('output').textContent='(无)';$('preview-wrap').style.display='none';$('img-info').innerHTML='';setStatus('empty','已清空');localStorage.removeItem('img-base64')}
+window.addEventListener('DOMContentLoaded',()=>{const raw=localStorage.getItem('img-base64');if(!raw)return;try{const d=JSON.parse(raw);if(d.url){$('preview-img').src=d.url;$('output').textContent=d.url;$('preview-wrap').style.display='';$('img-info').innerHTML='名称: '+d.name+'<br>类型: '+d.type+'<br>大小: '+(d.size/1024).toFixed(1)+' KB';setStatus('ok','&#10003; 已恢复')}}catch(e){}});
+</script>
+</body>
+</html>

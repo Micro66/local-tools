@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工具集</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #07090b;
+  --surface:  #0e1218;
+  --surface2: #141a22;
+  --border:   #1c2530;
+  --text:     #a8b8c8;
+  --muted:    #4e6070;
+  --subtle:   #1e2830;
+  --amber:    #e89428;
+  --amber-lo: rgba(232,148,40,.1);
+  --amber-md: rgba(232,148,40,.2);
+  --green:    #46b06e;
+
+  --mono:    'IBM Plex Mono', 'Courier New', monospace;
+  --display: 'Bebas Neue', var(--mono);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Dot grid background */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    radial-gradient(circle, rgba(28,37,48,.9) 1px, transparent 1px);
+  background-size: 28px 28px;
+  background-position: 14px 14px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Scanline overlay */
+body::after {
+  content: '';
+  position: fixed; inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,.06) 2px,
+    rgba(0,0,0,.06) 4px
+  );
+  pointer-events: none;
+  z-index: 999;
+}
+
+.page {
+  position: relative;
+  z-index: 1;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 36px;
+}
+
+/* ── Header ────────────────────────────────── */
+.header {
+  padding: 72px 0 52px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 52px;
+  animation: rise .6s ease both;
+}
+
+.header-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: var(--amber);
+  margin-bottom: 14px;
+}
+
+.header-eyebrow::before {
+  content: '';
+  display: inline-block;
+  width: 20px; height: 1px;
+  background: var(--amber);
+  flex-shrink: 0;
+}
+
+.header-eyebrow::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--border), transparent);
+}
+
+h1 {
+  font-family: 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+  font-weight: 700;
+  font-size: clamp(68px, 9vw, 110px);
+  line-height: .92;
+  letter-spacing: .04em;
+  color: #fff;
+  margin-bottom: 24px;
+}
+
+h1 .em { color: var(--amber); }
+
+.header-meta {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: .08em;
+}
+
+.meta-item { padding: 0 14px; border-right: 1px solid var(--border); }
+.meta-item:first-child { padding-left: 0; }
+.meta-item:last-child { border-right: none; }
+.meta-count { color: var(--amber); font-weight: 600; }
+
+/* ── Search ────────────────────────────────── */
+.search-bar {
+  margin-bottom: 32px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.search-wrap {
+  position: relative;
+  flex: 1;
+  max-width: 380px;
+}
+
+.search-icon {
+  position: absolute;
+  left: 12px; top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.search-input {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 8px 12px 8px 34px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+  outline: none;
+  transition: border-color .2s;
+}
+
+.search-input:focus { border-color: var(--amber); }
+.search-input::placeholder { color: var(--muted); }
+
+.filter-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.filter-tag {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 2px;
+  border: 1px solid var(--border);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: var(--mono);
+  transition: all .15s;
+}
+
+.filter-tag:hover,
+.filter-tag.on {
+  border-color: var(--amber);
+  color: var(--amber);
+  background: var(--amber-lo);
+}
+
+/* ── Grid ──────────────────────────────────── */
+.tools-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 14px;
+  padding-bottom: 80px;
+}
+
+/* ── Tool card ─────────────────────────────── */
+.tool-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  position: relative;
+  overflow: hidden;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  transition: border-color .2s, box-shadow .2s, transform .2s;
+  animation: rise .5s ease both;
+}
+
+/* Top accent bar */
+.tool-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--amber);
+  opacity: 0;
+  transition: opacity .2s;
+}
+
+/* Glow layer */
+.tool-card::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 15% 15%, var(--amber-lo), transparent 65%);
+  opacity: 0;
+  transition: opacity .3s;
+  pointer-events: none;
+}
+
+.tool-card:hover {
+  border-color: rgba(232,148,40,.5);
+  box-shadow: 0 0 0 1px var(--amber-lo), 0 12px 40px rgba(0,0,0,.5);
+  transform: translateY(-3px);
+}
+
+.tool-card:hover::before { opacity: 1; }
+.tool-card:hover::after  { opacity: 1; }
+
+/* Corner cut */
+.card-corner {
+  position: absolute;
+  top: 0; right: 0;
+  width: 0; height: 0;
+  border-style: solid;
+  border-width: 0 18px 18px 0;
+  border-color: transparent var(--border) transparent transparent;
+  transition: border-color .2s;
+  z-index: 1;
+}
+.tool-card:hover .card-corner {
+  border-color: transparent rgba(232,148,40,.6) transparent transparent;
+}
+
+/* Card head */
+.card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.card-icon {
+  font-size: 24px;
+  line-height: 1;
+  color: var(--amber);
+  font-family: var(--mono);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.card-status {
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--green);
+  border: 1px solid rgba(70,176,110,.3);
+  padding: 2px 7px;
+  border-radius: 2px;
+  position: relative;
+  z-index: 1;
+}
+
+/* Card name */
+.card-name {
+  font-family: var(--display);
+  font-size: 26px;
+  letter-spacing: .05em;
+  color: #dce8f0;
+  line-height: 1;
+  position: relative;
+  z-index: 1;
+  transition: color .2s;
+}
+.tool-card:hover .card-name { color: #fff; }
+
+/* Card desc */
+.card-desc {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.65;
+  flex: 1;
+  position: relative;
+  z-index: 1;
+}
+
+/* Card footer */
+.card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 14px;
+  border-top: 1px solid var(--subtle);
+  position: relative;
+  z-index: 1;
+}
+
+.card-tag {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--subtle);
+  padding: 3px 8px;
+  border-radius: 2px;
+}
+
+.card-open {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  color: var(--amber);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: gap .15s;
+}
+.tool-card:hover .card-open { gap: 10px; }
+
+/* ── Add card ──────────────────────────────── */
+.add-card {
+  border-style: dashed;
+  background: transparent;
+  cursor: default;
+  align-items: center;
+  justify-content: center;
+  min-height: 190px;
+  gap: 10px;
+  opacity: .5;
+}
+
+.add-card:hover {
+  border-color: var(--muted);
+  box-shadow: none;
+  transform: none;
+  opacity: .6;
+}
+
+.add-card::before,
+.add-card::after { display: none !important; }
+
+.add-card .add-plus {
+  font-size: 28px;
+  color: var(--muted);
+  line-height: 1;
+}
+
+.add-card .add-label {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: .15em;
+  text-transform: uppercase;
+}
+
+/* ── Stagger animation ─────────────────────── */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.tool-card:nth-child(1) { animation-delay: .05s; }
+.tool-card:nth-child(2) { animation-delay: .08s; }
+.tool-card:nth-child(3) { animation-delay: .11s; }
+.tool-card:nth-child(4) { animation-delay: .14s; }
+.tool-card:nth-child(5) { animation-delay: .17s; }
+.tool-card:nth-child(6) { animation-delay: .20s; }
+.tool-card:nth-child(7) { animation-delay: .23s; }
+.tool-card:nth-child(8) { animation-delay: .26s; }
+.tool-card:nth-child(9) { animation-delay: .29s; }
+.tool-card:nth-child(10) { animation-delay: .32s; }
+.tool-card:nth-child(11) { animation-delay: .35s; }
+.tool-card:nth-child(12) { animation-delay: .38s; }
+.tool-card:nth-child(13) { animation-delay: .41s; }
+.tool-card:nth-child(14) { animation-delay: .44s; }
+.tool-card:nth-child(15) { animation-delay: .47s; }
+.tool-card:nth-child(16) { animation-delay: .50s; }
+.tool-card:nth-child(17) { animation-delay: .53s; }
+
+/* ── Footer ────────────────────────────────── */
+.footer {
+  border-top: 1px solid var(--border);
+  padding: 18px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: .06em;
+}
+
+.footer em { font-style: normal; color: var(--amber); }
+
+/* Hidden (search filter) */
+.tool-card.hidden { display: none; }
+
+/* ── Responsive ────────────────────────────── */
+@media (max-width: 640px) {
+  .page { padding: 0 20px; }
+  .header { padding: 48px 0 36px; margin-bottom: 36px; }
+  h1 { font-size: 64px; }
+  .tools-grid { grid-template-columns: 1fr; }
+  .search-bar { flex-direction: column; align-items: flex-start; }
+  .search-wrap { max-width: 100%; width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-eyebrow">Local Toolbox</div>
+    <h1>工<span class="em">具</span>集</h1>
+    <div class="header-meta">
+      <span class="meta-item">本地工具集</span>
+      <span class="meta-item">PERSONAL UTILITY COLLECTION</span>
+      <span class="meta-item"><span class="meta-count" id="tool-count">1</span>&nbsp;TOOL</span>
+      <span class="meta-item" id="meta-date"></span>
+    </div>
+  </header>
+
+  <!-- Search + Filter -->
+  <div class="search-bar">
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input class="search-input" id="search" type="text" placeholder="搜索工具...">
+    </div>
+    <div class="filter-tags" id="filter-tags">
+      <button class="filter-tag on" data-tag="ALL">ALL</button>
+      <button class="filter-tag" data-tag="TEXT">TEXT</button>
+      <button class="filter-tag" data-tag="DATA">DATA</button>
+      <button class="filter-tag" data-tag="DEV">DEV</button>
+    </div>
+  </div>
+
+  <!-- Tool grid -->
+  <main class="tools-grid" id="tools-grid">
+
+    <!-- ── Text Diff ── -->
+    <a class="tool-card" href="text-diff.html" data-tags="TEXT">
+      <div class="card-corner"></div>
+      <div class="card-head">
+        <div class="card-icon">⇄</div>
+        <div class="card-status">READY</div>
+      </div>
+      <div class="card-name">TEXT DIFF</div>
+      <div class="card-desc">
+        文本差异对比工具。输入两段文本，生成 GitLab 风格的 diff 视图，支持字符级高亮与左右分栏模式。
+      </div>
+      <div class="card-footer">
+        <span class="card-tag">TEXT</span>
+        <span class="card-open">OPEN →</span>
+      </div>
+    </a>
+
+    <!-- ── JSON Tool ── -->
+    <a class="tool-card" href="json-tool.html" data-tags="DATA">
+      <div class="card-corner"></div>
+      <div class="card-head">
+        <div class="card-icon">{}</div>
+        <div class="card-status">READY</div>
+      </div>
+      <div class="card-name">JSON TOOL</div>
+      <div class="card-desc">
+        JSON 格式化、压缩、键排序、转义处理。自动修复常见问题：单引号、尾部逗号、Python True/False/None、注释、NaN/Infinity。
+      </div>
+      <div class="card-footer">
+        <span class="card-tag">DATA</span>
+        <span class="card-open">OPEN →</span>
+      </div>
+    </a>
+
+    <!-- ── Text Tool ── -->
+    <a class="tool-card" href="text-tool.html" data-tags="DEV">
+      <div class="card-corner"></div>
+      <div class="card-head">
+        <div class="card-icon">⌘</div>
+        <div class="card-status">READY</div>
+      </div>
+      <div class="card-name">TEXT TOOL</div>
+      <div class="card-desc">
+        文本万能处理：JWT 解析、Base64/URL/HTML 编解码、MD5/SHA 哈希、大小写与命名格式转换、行处理、转义、UUID 生成、文本统计与提取。
+      </div>
+      <div class="card-footer">
+        <span class="card-tag">DEV</span>
+        <span class="card-open">OPEN →</span>
+      </div>
+    </a>
+
+    <!-- ── Regex Tester ── -->
+    <a class="tool-card" href="regex-tester.html" data-tags="DEV">
+      <div class="card-corner"></div>
+      <div class="card-head">
+        <div class="card-icon">.*</div>
+        <div class="card-status">READY</div>
+      </div>
+      <div class="card-name">REGEX TESTER</div>
+      <div class="card-desc">
+        正则表达式测试工具。实时匹配高亮、捕获组提取、替换预览，支持 g/i/m/s/u 全部标志。
+      </div>
+      <div class="card-footer">
+        <span class="card-tag">DEV</span>
+        <span class="card-open">OPEN →</span>
+      </div>
+    </a>
+
+    <!-- ── Timestamp ── -->
+    <a class="tool-card" href="timestamp.html" data-tags="DEV">
+      <div class="card-corner"></div>
+      <div class="card-head">
+        <div class="card-icon">◷</div>
+        <div class="card-status">READY</div>
+      </div>
+      <div class="card-name">TIMESTAMP</div>
+      <div class="card-desc">
+        时间戳转换：Unix 秒/毫秒 ↔ ISO 8601 ↔ 本地时间。一键设为现在，实时相对时间显示。
+      </div>
+      <div class="card-footer">
+        <span class="card-tag">DEV</span>
+        <span class="card-open">OPEN →</span>
+      </div>
+    </a>
+
+    <!-- ── URL Parser ── -->
+    <a class="tool-card" href="url-parser.html" data-tags="DEV">
+      <div class="card-corner"></div>
+      <div class="card-head">
+        <div class="card-icon">//</div>
+        <div class="card-status">READY</div>
+      </div>
+      <div class="card-name">URL PARSER</div>
+      <div class="card-desc">
+        URL 解析拆解：protocol、host、path、query、hash 一目了然。Query 参数表格展示，支持 Encode/Decode。
+      </div>
+      <div class="card-footer">
+        <span class="card-tag">DEV</span>
+        <span class="card-open">OPEN →</span>
+      </div>
+    </a>
+
+    <!-- ── Color Converter ── -->
+    <a class="tool-card" href="color-converter.html" data-tags="DEV">
+      <div class="card-corner"></div>
+      <div class="card-head">
+        <div class="card-icon">◉</div>
+        <div class="card-status">READY</div>
+      </div>
+      <div class="card-name">COLOR CONVERTER</div>
+      <div class="card-desc">
+        颜色转换：HEX ↔ RGB ↔ HSL，实时预览，RGB 滑块调节，Alpha 支持，一键复制任意格式。
+      </div>
+      <div class="card-footer">
+        <span class="card-tag">DEV</span>
+        <span class="card-open">OPEN →</span>
+      </div>
+    </a>
+
+    <!-- ── CSV Converter ── -->
+    <a class="tool-card" href="csv-converter.html" data-tags="DATA">
+      <div class="card-corner"></div>
+      <div class="card-head">
+        <div class="card-icon">,</div>
+        <div class="card-status">READY</div>
+      </div>
+      <div class="card-name">CSV CONVERTER</div>
+      <div class="card-desc">
+        CSV 与 JSON 双向转换。支持带引号的字段、换行、特殊字符，正确处理表头与数组对象互转。
+      </div>
+      <div class="card-footer">
+        <span class="card-tag">DATA</span>
+        <span class="card-open">OPEN →</span>
+      </div>
+    </a>
+
+    <!-- ── Image Base64 ── -->
+    <a class="tool-card" href="image-base64.html" data-tags="DEV">
+      <div class="card-corner"></div>
+      <div class="card-head">
+        <div class="card-icon">&#128206;</div>
+        <div class="card-status">READY</div>
+      </div>
+      <div class="card-name">IMAGE BASE64</div>
+      <div class="card-desc">
+        拖拽或选择图片文件，实时转换为 Base64 Data URL。支持预览、文件信息展示与一键复制。
+      </div>
+      <div class="card-footer">
+        <span class="card-tag">DEV</span>
+        <span class="card-open">OPEN →</span>
+      </div>
+    </a>
+
+    <!-- ── Number Base ── -->
+    <a class="tool-card" href="number-base.html" data-tags="DEV">
+      <div class="card-corner"></div>
+      <div class="card-head">
+        <div class="card-icon">0x</div>
+        <div class="card-status">READY</div>
+      </div>
+      <div class="card-name">NUMBER BASE</div>
+      <div class="card-desc">
+        二进制、八进制、十进制、十六进制实时互转。输入任意进制，其余自动计算，支持大整数。
+      </div>
+      <div class="card-footer">
+        <span class="card-tag">DEV</span>
+        <span class="card-open">OPEN →</span>
+      </div>
+    </a>
+
+    <!-- ── SQL Formatter ── -->
+    <a class="tool-card" href="sql-formatter.html" data-tags="DEV">
+      <div class="card-corner"></div>
+      <div class="card-head">
+        <div class="card-icon">;&#187;</div>
+        <div class="card-status">READY</div>
+      </div>
+      <div class="card-name">SQL FORMATTER</div>
+      <div class="card-desc">
+        SQL 词法分析、语法高亮、格式化与压缩。支持关键字着色、自动缩进、单行压缩输出。
+      </div>
+      <div class="card-footer">
+        <span class="card-tag">DEV</span>
+        <span class="card-open">OPEN →</span>
+      </div>
+    </a>
+
+    <!-- ── Markdown Preview ── -->
+    <a class="tool-card" href="markdown-preview.html" data-tags="TEXT">
+      <div class="card-corner"></div>
+      <div class="card-head">
+        <div class="card-icon">Md</div>
+        <div class="card-status">READY</div>
+      </div>
+      <div class="card-name">MARKDOWN PREVIEW</div>
+      <div class="card-desc">
+        手写 Markdown 解析器，实时预览渲染。支持标题、代码块、表格、列表、引用、图片与链接。
+      </div>
+      <div class="card-footer">
+        <span class="card-tag">TEXT</span>
+        <span class="card-open">OPEN →</span>
+      </div>
+    </a>
+
+    <!-- ── password Strength ── -->
+    <a class="tool-card" href="password-checker.html" data-tags="DEV">
+      <div class="card-corner"></div>
+      <div class="card-head">
+        <div class="card-icon">&#9919;</div>
+        <div class="card-status">READY</div>
+      </div>
+      <div class="card-name">Password STRENGTH</div>
+      <div class="card-desc">
+        密码强度检测与生成：熵值计算、字符类型分析、强度评分、随机密码生成、历史记录。
+      </div>
+      <div class="card-footer">
+        <span class="card-tag">DEV</span>
+        <span class="card-open">OPEN →</span>
+      </div>
+    </a>
+
+    <!-- ── IP Subnet ── -->
+    <a class="tool-card" href="ip-subnet.html" data-tags="DEV">
+      <div class="card-corner"></div>
+      <div class="card-head">
+        <div class="card-icon">&#9679;</div>
+        <div class="card-status">READY</div>
+      </div>
+      <div class="card-name">IP SUBNET</div>
+      <div class="card-desc">
+        IPv4 子网计算器：CIDR、掩码、网络地址、广播地址、可用 IP 范围、主机数量与二进制展示。
+      </div>
+      <div class="card-footer">
+        <span class="card-tag">DEV</span>
+        <span class="card-open">OPEN →</span>
+      </div>
+    </a>
+
+    <!-- ── YAML Converter ── -->
+    <a class="tool-card" href="yaml-converter.html" data-tags="DATA">
+      <div class="card-corner"></div>
+      <div class="card-head">
+        <div class="card-icon">&#182;</div>
+        <div class="card-status">READY</div>
+      </div>
+      <div class="card-name">YAML CONVERTER</div>
+      <div class="card-desc">
+        YAML 与 JSON 双向转换。手写解析器支持对象、数组、字符串、数字、布尔与 null。
+      </div>
+      <div class="card-footer">
+        <span class="card-tag">DATA</span>
+        <span class="card-open">OPEN →</span>
+      </div>
+    </a>
+
+    <!-- ── HTTP Request ── -->
+    <a class="tool-card" href="http-request.html" data-tags="DEV">
+      <div class="card-corner"></div>
+      <div class="card-head">
+        <div class="card-icon">&#9992;</div>
+        <div class="card-status">READY</div>
+      </div>
+      <div class="card-name">HTTP REQUEST</div>
+      <div class="card-desc">
+        HTTP 请求代码生成器：填写 URL、方法、Headers、Body，一键生成 cURL / Fetch / Axios 代码。
+      </div>
+      <div class="card-footer">
+        <span class="card-tag">DEV</span>
+        <span class="card-open">OPEN →</span>
+      </div>
+    </a>
+
+    <!-- ── Cron Workbench ── -->
+    <a class="tool-card" href="cron-tool.html" data-tags="DEV">
+      <div class="card-corner"></div>
+      <div class="card-head">
+        <div class="card-icon">&#9716;</div>
+        <div class="card-status">READY</div>
+      </div>
+      <div class="card-name">CRON WORKBENCH</div>
+      <div class="card-desc">
+        生成、解析、校验 cron 与 Quartz 表达式，支持 L/W/# 等扩展语法，并预览未来触发时间。
+      </div>
+      <div class="card-footer">
+        <span class="card-tag">DEV</span>
+        <span class="card-open">OPEN →</span>
+      </div>
+    </a>
+
+    <!-- ── Add new (placeholder) ── -->
+    <div class="tool-card add-card">
+      <div class="add-plus">+</div>
+      <div class="add-label">// new tool</div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <span>工具集 · <em>local</em></span>
+    <span id="footer-date"></span>
+  </footer>
+
+</div>
+
+<script>
+// Date
+const now = new Date();
+const dateStr = now.toLocaleDateString('zh-CN', {year:'numeric',month:'2-digit',day:'2-digit'});
+document.getElementById('meta-date').textContent = dateStr;
+document.getElementById('footer-date').textContent = dateStr;
+
+// Tool count
+const count = document.querySelectorAll('.tool-card:not(.add-card)').length;
+const countEl = document.getElementById('tool-count');
+countEl.textContent = count;
+countEl.nextSibling.textContent = '\u00a0TOOL' + (count !== 1 ? 'S' : '');
+
+// Search filter
+const searchInput = document.getElementById('search');
+const cards = document.querySelectorAll('.tool-card:not(.add-card)');
+
+function applyFilter() {
+  const q   = searchInput.value.trim().toLowerCase();
+  const tag = document.querySelector('.filter-tag.on')?.dataset.tag || 'ALL';
+
+  cards.forEach(card => {
+    const name = card.querySelector('.card-name')?.textContent.toLowerCase() || '';
+    const desc = card.querySelector('.card-desc')?.textContent.toLowerCase() || '';
+    const tags = (card.dataset.tags || '').toUpperCase();
+
+    const matchQ   = !q || name.includes(q) || desc.includes(q);
+    const matchTag = tag === 'ALL' || tags.includes(tag);
+
+    card.classList.toggle('hidden', !(matchQ && matchTag));
+  });
+}
+
+searchInput.addEventListener('input', applyFilter);
+
+document.getElementById('filter-tags').addEventListener('click', e => {
+  const btn = e.target.closest('.filter-tag');
+  if (!btn) return;
+  document.querySelectorAll('.filter-tag').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  applyFilter();
+});
+</script>
+</body>
+</html>

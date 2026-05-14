@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Timestamp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07090b;--surface:#0e1218;--surface2:#141a22;--border:#1c2530;--text:#a8b8c8;--muted:#4e6070;--subtle:#1e2830;--amber:#e89428;--amber-lo:rgba(232,148,40,.1);--green:#46b06e;--red:#d73a49;--mono:'IBM Plex Mono','Courier New',monospace;--display:'Bebas Neue',var(--mono)}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);font-size:13px;line-height:1.55;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:radial-gradient(circle,rgba(28,37,48,.9)1px,transparent 1px);background-size:28px 28px;background-position:14px 14px;pointer-events:none;z-index:0}
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.06)2px,rgba(0,0,0,.06)4px);pointer-events:none;z-index:999}
+.page{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:0 36px 60px}
+
+.header{display:flex;align-items:center;justify-content:space-between;padding:28px 0;border-bottom:1px solid var(--border);margin-bottom:32px}
+.header-left{display:flex;align-items:center;gap:14px}
+.header-back{color:var(--muted);font-size:18px;text-decoration:none;transition:color .15s;padding:4px 8px;border-radius:3px}
+.header-back:hover{color:var(--amber);background:var(--amber-lo)}
+.header-title{font-family:var(--display);font-size:28px;letter-spacing:.06em;color:#fff}
+.header-title .em{color:var(--amber)}
+.header-meta{font-size:10px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
+
+.toolbar{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.tool-btn{background:var(--surface2);border:1px solid var(--border);border-radius:3px;padding:5px 12px;color:var(--text);font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.06em;cursor:pointer;transition:all .15s;white-space:nowrap}
+.tool-btn:hover{border-color:var(--amber);color:var(--amber);background:var(--amber-lo)}
+.tool-btn.primary{background:var(--amber);border-color:var(--amber);color:#000}
+.tool-btn.primary:hover{background:#f0a030;border-color:#f0a030}
+
+.field-label{font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin-bottom:6px}
+
+.time-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+@media(max-width:700px){.time-grid{grid-template-columns:1fr}}
+.time-card{background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:14px}
+.time-val{font-family:var(--display);font-size:22px;color:#fff;letter-spacing:.04em;word-break:break-all}
+.time-label{font-size:10px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;margin-top:4px}
+.time-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:3px;padding:8px 10px;color:var(--text);font-family:var(--mono);font-size:12px;outline:none;transition:border-color .15s}
+.time-input:focus{border-color:var(--amber)}
+.time-input::placeholder{color:var(--muted)}
+.config-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+@media(max-width:700px){.config-grid{grid-template-columns:1fr}}
+.config-note{font-size:11px;color:var(--muted);margin-top:8px}
+
+.now-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+
+.conversions{display:flex;flex-direction:column;gap:6px}
+.conv-item{background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;transition:border-color .15s}
+.conv-item:hover{border-color:var(--amber)}
+.conv-name{font-size:10px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
+.conv-val{font-family:var(--mono);font-size:12px;color:var(--text)}
+
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+</style>
+</head>
+<body>
+
+<div class="page">
+  <header class="header">
+    <div class="header-left">
+      <a class="header-back" href="index.html">&#8592;</a>
+      <span class="header-title">TIME<span class="em">STAMP</span></span>
+    </div>
+    <span class="header-meta">Unix / ISO / Local / Relative</span>
+  </header>
+
+  <div class="toolbar">
+    <button class="tool-btn primary" onclick="setNow()">现在</button>
+    <button class="tool-btn" onclick="clearTime()">清空</button>
+  </div>
+
+  <div class="time-grid">
+    <div class="time-card">
+      <div class="field-label">Unix Timestamp (秒)</div>
+      <input class="time-input" id="ts-sec" placeholder="1710000000" oninput="fromSec()">
+    </div>
+    <div class="time-card">
+      <div class="field-label">Unix Timestamp (毫秒)</div>
+      <input class="time-input" id="ts-ms" placeholder="1710000000000" oninput="fromMs()">
+    </div>
+    <div class="time-card">
+      <div class="field-label">ISO 8601</div>
+      <input class="time-input" id="ts-iso" placeholder="2024-03-09T12:00:00.000Z" oninput="fromIso()">
+    </div>
+    <div class="time-card">
+      <div class="field-label">本地时间</div>
+      <input class="time-input" id="ts-local" placeholder="2024-03-09 20:00:00" oninput="fromLocal()">
+    </div>
+  </div>
+
+  <div class="time-card" style="margin-bottom:14px">
+    <div class="field-label">自定义 ID 时间</div>
+    <input class="time-input" id="ts-custom-id" placeholder="输入可提取时间的 ID" oninput="fromCustomId()">
+    <div class="config-grid">
+      <div>
+        <div class="field-label">右移位数</div>
+        <input class="time-input" id="custom-shift" value="0" placeholder="0" oninput="fromCustomId()">
+      </div>
+      <div>
+        <div class="field-label">起始纪元</div>
+        <input class="time-input" id="custom-epoch" value="0" placeholder="0" oninput="fromCustomId()">
+      </div>
+      <div>
+        <div class="field-label">结果单位</div>
+        <select class="time-input" id="custom-unit" onchange="fromCustomId()">
+          <option value="seconds">秒</option>
+          <option value="milliseconds">毫秒</option>
+        </select>
+      </div>
+    </div>
+    <div class="config-note">公式：<code>(ID &gt;&gt; 右移位数) + 起始纪元</code>，结果单位由右侧选择决定。</div>
+  </div>
+
+  <div class="field-label">转换结果</div>
+  <div class="conversions" id="conversions">
+    <div class="conv-item" onclick="copyVal(this)"><span class="conv-name">UTC</span><span class="conv-val" id="conv-utc">-</span></div>
+    <div class="conv-item" onclick="copyVal(this)"><span class="conv-name">本地</span><span class="conv-val" id="conv-local">-</span></div>
+    <div class="conv-item" onclick="copyVal(this)"><span class="conv-name">ISO</span><span class="conv-val" id="conv-iso">-</span></div>
+    <div class="conv-item" onclick="copyVal(this)"><span class="conv-name">Unix (秒)</span><span class="conv-val" id="conv-sec">-</span></div>
+    <div class="conv-item" onclick="copyVal(this)"><span class="conv-name">Unix (毫秒)</span><span class="conv-val" id="conv-ms">-</span></div>
+    <div class="conv-item" onclick="copyVal(this)"><span class="conv-name">相对</span><span class="conv-val" id="conv-rel">-</span></div>
+    <div class="conv-item" onclick="copyVal(this)"><span class="conv-name">自定义 ID 时间</span><span class="conv-val" id="conv-custom-id">-</span></div>
+  </div>
+</div>
+
+<script src="timestamp-core.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+function pad(n){return String(n).padStart(2,'0')}
+function fmtDate(d){
+  return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())
+}
+function fmtIso(d){return d.toISOString()}
+function relative(ts){
+  const diff=Math.floor((Date.now()-ts)/1000);
+  if(diff<60)return'刚刚';
+  if(diff<3600)return Math.floor(diff/60)+' 分钟前';
+  if(diff<86400)return Math.floor(diff/3600)+' 小时前';
+  if(diff<2592000)return Math.floor(diff/86400)+' 天前';
+  if(diff<31536000)return Math.floor(diff/2592000)+' 个月前';
+  return Math.floor(diff/31536000)+' 年前';
+}
+function updateAll(d){
+  if(!d||isNaN(d.getTime()))return;
+  $('ts-sec').value=Math.floor(d.getTime()/1000);
+  $('ts-ms').value=d.getTime();
+  $('ts-iso').value=fmtIso(d);
+  $('ts-local').value=fmtDate(d);
+  $('conv-utc').textContent=d.toUTCString();
+  $('conv-local').textContent=fmtDate(d);
+  $('conv-iso').textContent=fmtIso(d);
+  $('conv-sec').textContent=Math.floor(d.getTime()/1000);
+  $('conv-ms').textContent=d.getTime();
+  $('conv-rel').textContent=relative(d.getTime());
+}
+function fromSec(){const v=parseFloat($('ts-sec').value);if(!isNaN(v))updateAll(new Date(v*1000))}
+function fromMs(){const v=parseFloat($('ts-ms').value);if(!isNaN(v))updateAll(new Date(v))}
+function fromIso(){const v=$('ts-iso').value.trim();if(v){const d=new Date(v);if(!isNaN(d.getTime()))updateAll(d)}}
+function fromLocal(){const v=$('ts-local').value.trim();if(v){const d=new Date(v.replace(/-/g,'/'));if(!isNaN(d.getTime()))updateAll(d)}}
+function fromCustomId(){
+  const raw=$('ts-custom-id').value.trim();
+  if(!raw){$('conv-custom-id').textContent='-';return}
+  try{
+    const result=TimestampCore.decodeCustomIdTimestamp(raw,{
+      shiftBits:Number($('custom-shift').value||0),
+      epoch:Number($('custom-epoch').value||0),
+      unit:$('custom-unit').value||'seconds'
+    });
+    if(!result.date||isNaN(result.date.getTime()))throw new Error('无效时间');
+    updateAll(result.date);
+    $('conv-custom-id').textContent=fmtDate(result.date)+' (value: '+result.timestampValue+')';
+    cacheSave();
+  }catch(e){
+    $('conv-custom-id').textContent='无效配置或 ID';
+  }
+}
+function setNow(){updateAll(new Date())}
+function clearTime(){
+  ['ts-sec','ts-ms','ts-iso','ts-local','ts-custom-id','custom-shift','custom-epoch'].forEach(id=>$(id).value='');
+  $('custom-shift').value='0';
+  $('custom-epoch').value='0';
+  $('custom-unit').value='seconds';
+  ['conv-utc','conv-local','conv-iso','conv-sec','conv-ms','conv-rel','conv-custom-id'].forEach(id=>$(id).textContent='-');
+  cacheSave();
+}
+function copyVal(el){const text=el.querySelector('.conv-val').textContent;if(text&&text!=='-')navigator.clipboard.writeText(text).catch(()=>{})}
+
+const CACHE_KEY='timestamp';
+function cacheSave(){
+  const d={};
+  ['ts-sec','ts-ms','ts-iso','ts-local','ts-custom-id','custom-shift','custom-epoch','custom-unit'].forEach(id=>{const el=$(id);if(el)d[id]=el.value});
+  localStorage.setItem(CACHE_KEY,JSON.stringify(d))
+}
+function cacheLoad(){
+  const raw=localStorage.getItem(CACHE_KEY);if(!raw)return;
+  try{
+    const d=JSON.parse(raw);
+    ['ts-sec','ts-ms','ts-iso','ts-local','ts-custom-id','custom-shift','custom-epoch'].forEach(id=>{if(d[id]!==undefined)$(id).value=d[id]});
+    if(d['custom-unit'])$('custom-unit').value=d['custom-unit'];
+    if(d['ts-custom-id']){fromCustomId();return}
+    const id='ts-iso';if(d[id]){$(id).value=d[id];fromIso()}else if(d['ts-ms']){$('ts-ms').value=d['ts-ms'];fromMs()}else if(d['ts-sec']){$('ts-sec').value=d['ts-sec'];fromSec()}else if(d['ts-local']){$('ts-local').value=d['ts-local'];fromLocal()}
+  }catch(e){}
+}
+['ts-sec','ts-ms','ts-iso','ts-local','ts-custom-id','custom-shift','custom-epoch'].forEach(id=>{const el=$(id);if(el)el.addEventListener('input',cacheSave)});
+$('custom-unit').addEventListener('change',cacheSave);
+window.addEventListener('DOMContentLoaded',cacheLoad);
+</script>
+</body>
+</html>

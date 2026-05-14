@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Color Converter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07090b;--surface:#0e1218;--surface2:#141a22;--border:#1c2530;--text:#a8b8c8;--muted:#4e6070;--subtle:#1e2830;--amber:#e89428;--amber-lo:rgba(232,148,40,.1);--mono:'IBM Plex Mono','Courier New',monospace;--display:'Bebas Neue',var(--mono)}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);font-size:13px;line-height:1.55;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:radial-gradient(circle,rgba(28,37,48,.9)1px,transparent 1px);background-size:28px 28px;background-position:14px 14px;pointer-events:none;z-index:0}
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.06)2px,rgba(0,0,0,.06)4px);pointer-events:none;z-index:999}
+.page{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:0 36px 60px}
+
+.header{display:flex;align-items:center;justify-content:space-between;padding:28px 0;border-bottom:1px solid var(--border);margin-bottom:32px}
+.header-left{display:flex;align-items:center;gap:14px}
+.header-back{color:var(--muted);font-size:18px;text-decoration:none;transition:color .15s;padding:4px 8px;border-radius:3px}
+.header-back:hover{color:var(--amber);background:var(--amber-lo)}
+.header-title{font-family:var(--display);font-size:28px;letter-spacing:.06em;color:#fff}
+.header-title .em{color:var(--amber)}
+.header-meta{font-size:10px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
+
+.toolbar{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.tool-btn{background:var(--surface2);border:1px solid var(--border);border-radius:3px;padding:5px 12px;color:var(--text);font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.06em;cursor:pointer;transition:all .15s;white-space:nowrap}
+.tool-btn:hover{border-color:var(--amber);color:var(--amber);background:var(--amber-lo)}
+.tool-btn.primary{background:var(--amber);border-color:var(--amber);color:#000}
+.tool-btn.primary:hover{background:#f0a030;border-color:#f0a030}
+
+.field-label{font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin-bottom:6px}
+
+.color-main{display:grid;grid-template-columns:200px 1fr;gap:14px;margin-bottom:14px}
+@media(max-width:700px){.color-main{grid-template-columns:1fr}}
+.color-preview{height:200px;border:1px solid var(--border);border-radius:3px;position:relative}
+.color-preview-label{position:absolute;bottom:8px;left:8px;font-size:10px;color:#fff;background:rgba(0,0,0,.5);padding:2px 6px;border-radius:2px}
+
+.color-inputs{display:flex;flex-direction:column;gap:10px}
+.color-row{display:flex;align-items:center;gap:10px}
+.color-row label{width:50px;font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.color-row input[type="range"]{flex:1;height:6px;-webkit-appearance:none;background:var(--surface2);border-radius:3px;outline:none}
+.color-row input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;background:var(--amber);border-radius:50%;cursor:pointer}
+.color-row input[type="number"]{width:60px;background:var(--surface2);border:1px solid var(--border);border-radius:3px;padding:4px 6px;color:var(--text);font-family:var(--mono);font-size:12px;outline:none}
+.color-row input[type="number"]:focus{border-color:var(--amber)}
+
+.hex-input{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:10px 14px;color:var(--text);font-family:var(--mono);font-size:14px;outline:none;transition:border-color .15s;margin-bottom:14px}
+.hex-input:focus{border-color:var(--amber)}
+
+.fmt-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:700px){.fmt-grid{grid-template-columns:1fr}}
+.fmt-card{background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;transition:border-color .15s}
+.fmt-card:hover{border-color:var(--amber)}
+.fmt-name{font-size:10px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
+.fmt-val{font-family:var(--mono);font-size:12px;color:var(--text);word-break:break-all}
+
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+</style>
+</head>
+<body>
+
+<div class="page">
+  <header class="header">
+    <div class="header-left">
+      <a class="header-back" href="index.html">&#8592;</a>
+      <span class="header-title">COLOR <span class="em">CONVERTER</span></span>
+    </div>
+    <span class="header-meta">HEX / RGB / HSL</span>
+  </header>
+
+  <input class="hex-input" id="hex-in" placeholder="#e89428 或 rgb(232,148,40) 或 hsl(32,80%,53%)" oninput="fromText()">
+
+  <div class="color-main">
+    <div class="color-preview" id="preview"><div class="color-preview-label" id="preview-label">#e89428</div></div>
+    <div class="color-inputs">
+      <div class="field-label">RGB</div>
+      <div class="color-row"><label>R</label><input type="range" id="r-slider" min="0" max="255" oninput="fromRgb()"><input type="number" id="r-num" min="0" max="255" oninput="fromRgbNum()"></div>
+      <div class="color-row"><label>G</label><input type="range" id="g-slider" min="0" max="255" oninput="fromRgb()"><input type="number" id="g-num" min="0" max="255" oninput="fromRgbNum()"></div>
+      <div class="color-row"><label>B</label><input type="range" id="b-slider" min="0" max="255" oninput="fromRgb()"><input type="number" id="b-num" min="0" max="255" oninput="fromRgbNum()"></div>
+      <div class="field-label" style="margin-top:4px">Alpha</div>
+      <div class="color-row"><label>A</label><input type="range" id="a-slider" min="0" max="100" oninput="fromRgb()"><input type="number" id="a-num" min="0" max="100" step="1" oninput="fromRgbNum()"></div>
+    </div>
+  </div>
+
+  <div class="field-label">转换结果</div>
+  <div class="fmt-grid">
+    <div class="fmt-card" onclick="copyVal(this)"><span class="fmt-name">HEX</span><span class="fmt-val" id="fmt-hex">-</span></div>
+    <div class="fmt-card" onclick="copyVal(this)"><span class="fmt-name">HEX8</span><span class="fmt-val" id="fmt-hex8">-</span></div>
+    <div class="fmt-card" onclick="copyVal(this)"><span class="fmt-name">RGB</span><span class="fmt-val" id="fmt-rgb">-</span></div>
+    <div class="fmt-card" onclick="copyVal(this)"><span class="fmt-name">RGBA</span><span class="fmt-val" id="fmt-rgba">-</span></div>
+    <div class="fmt-card" onclick="copyVal(this)"><span class="fmt-name">HSL</span><span class="fmt-val" id="fmt-hsl">-</span></div>
+    <div class="fmt-card" onclick="copyVal(this)"><span class="fmt-name">HSLA</span><span class="fmt-val" id="fmt-hsla">-</span></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+function copyVal(el){const t=el.querySelector('.fmt-val').textContent;if(t&&t!=='-')navigator.clipboard.writeText(t).catch(()=>{})}
+function toHex(n){return Math.round(n).toString(16).padStart(2,'0')}
+function rgbToHsl(r,g,b){
+  r/=255;g/=255;b/=255;const max=Math.max(r,g,b),min=Math.min(r,g,b);let h,s,l=(max+min)/2;
+  if(max===min){h=s=0}else{const d=max-min;s=l>0.5?d/(2-max-min):d/(max+min);switch(max){case r:h=(g-b)/d+(g<b?6:0);break;case g:h=(b-r)/d+2;break;case b:h=(r-g)/d+4;break}h/=6}
+  return [Math.round(h*360),Math.round(s*100),Math.round(l*100)]
+}
+function updateUi(r,g,b,a){
+  $('r-slider').value=r;$('g-slider').value=g;$('b-slider').value=b;$('a-slider').value=Math.round(a*100);
+  $('r-num').value=r;$('g-num').value=g;$('b-num').value=b;$('a-num').value=Math.round(a*100);
+  const hex='#'+toHex(r)+toHex(g)+toHex(b);const hex8='#'+toHex(r)+toHex(g)+toHex(b)+toHex(a*255);
+  const rgb='rgb('+r+','+g+','+b+')';const rgba='rgba('+r+','+g+','+b+','+a.toFixed(2)+')';
+  const [h,s,l]=rgbToHsl(r,g,b);const hsl='hsl('+h+','+s+'%,'+l+'%)';const hsla='hsla('+h+','+s+'%,'+l+'%,'+a.toFixed(2)+')';
+  $('fmt-hex').textContent=hex;$('fmt-hex8').textContent=hex8;$('fmt-rgb').textContent=rgb;$('fmt-rgba').textContent=rgba;$('fmt-hsl').textContent=hsl;$('fmt-hsla').textContent=hsla;
+  const preview=$('preview');preview.style.background=rgba;const label=$('preview-label');label.textContent=hex;label.style.color=(r*0.299+g*0.587+b*0.114)>186?'#000':'#fff';
+}
+function fromRgb(){updateUi(+ $('r-slider').value,+ $('g-slider').value,+ $('b-slider').value,+ $('a-slider').value/100)}
+function fromRgbNum(){updateUi(+ $('r-num').value||0,+ $('g-num').value||0,+ $('b-num').value||0,+ ($('a-num').value||0)/100)}
+function fromText(){
+  const v=$('hex-in').value.trim();if(!v)return;
+  let r=232,g=148,b=40,a=1;
+  const hex3=v.match(/^#?([0-9a-fA-F]{3})$/);if(hex3){r=parseInt(hex3[1][0]+hex3[1][0],16);g=parseInt(hex3[1][1]+hex3[1][1],16);b=parseInt(hex3[1][2]+hex3[1][2],16)}
+  const hex6=v.match(/^#?([0-9a-fA-F]{6})$/);if(hex6){r=parseInt(hex6[1].slice(0,2),16);g=parseInt(hex6[1].slice(2,4),16);b=parseInt(hex6[1].slice(4,6),16)}
+  const hex8m=v.match(/^#?([0-9a-fA-F]{8})$/);if(hex8m){r=parseInt(hex8m[1].slice(0,2),16);g=parseInt(hex8m[1].slice(2,4),16);b=parseInt(hex8m[1].slice(4,6),16);a=parseInt(hex8m[1].slice(6,8),16)/255}
+  const rgbm=v.match(/rgba?\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)/);if(rgbm){r=+rgbm[1];g=+rgbm[2];b=+rgbm[3];if(rgbm[4]!==undefined)a=+rgbm[4]}
+  const hslm=v.match(/hsla?\s*\(\s*(\d+)\s*,\s*(\d+)%?\s*,\s*(\d+)%?\s*(?:,\s*([\d.]+)\s*)?\)/);if(hslm){const hh=+hslm[1]/360,ss=+hslm[2]/100,ll=+hslm[3]/100;if(hslm[4]!==undefined)a=+hslm[4];const q=ll<0.5?ll*(1+ss):ll+ss-ll*ss,p=2*ll-q;[r,g,b]=[hh+1/3,hh,hh-1/3].map(t=>{if(t<0)t+=1;if(t>1)t-=1;if(t<1/6)return p+(q-p)*6*t;if(t<1/2)return q;if(t<2/3)return p+(q-p)*(2/3-t)*6;return p}).map(v=>Math.round(v*255))}
+  updateUi(r,g,b,a)
+}
+
+const CACHE_KEY='color-converter';
+function cacheSave(){localStorage.setItem(CACHE_KEY,JSON.stringify({hex:$('hex-in').value}))}
+function cacheLoad(){const raw=localStorage.getItem(CACHE_KEY);if(!raw)return;try{const d=JSON.parse(raw);if(d.hex){$('hex-in').value=d.hex;fromText()}}catch(e){}}
+$('hex-in').addEventListener('input',cacheSave);
+['r-slider','g-slider','b-slider','a-slider'].forEach(id=>$(id).addEventListener('input',()=>{$('hex-in').value=$('fmt-hex').textContent;cacheSave()}));
+window.addEventListener('DOMContentLoaded',cacheLoad);
+</script>
+</body>
+</html>

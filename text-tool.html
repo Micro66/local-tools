@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Text Tool</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #07090b;
+  --surface:  #0e1218;
+  --surface2: #141a22;
+  --border:   #1c2530;
+  --text:     #a8b8c8;
+  --muted:    #4e6070;
+  --subtle:   #1e2830;
+  --amber:    #e89428;
+  --amber-lo: rgba(232,148,40,.1);
+  --amber-md: rgba(232,148,40,.2);
+  --green:    #46b06e;
+  --red:      #d73a49;
+  --mono:    'IBM Plex Mono', 'Courier New', monospace;
+  --display: 'Bebas Neue', var(--mono);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg); color: var(--text); font-family: var(--mono);
+  font-size: 13px; line-height: 1.55; min-height: 100vh; overflow-x: hidden;
+}
+body::before {
+  content: ''; position: fixed; inset: 0;
+  background-image: radial-gradient(circle, rgba(28,37,48,.9) 1px, transparent 1px);
+  background-size: 28px 28px; background-position: 14px 14px;
+  pointer-events: none; z-index: 0;
+}
+body::after {
+  content: ''; position: fixed; inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,.06) 2px, rgba(0,0,0,.06) 4px);
+  pointer-events: none; z-index: 999;
+}
+.page { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 0 36px 60px; }
+
+/* ── Header ─────────────────────────────── */
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 28px 0; border-bottom: 1px solid var(--border); margin-bottom: 32px;
+}
+.header-left { display: flex; align-items: center; gap: 14px; }
+.header-back {
+  color: var(--muted); font-size: 18px; text-decoration: none;
+  transition: color .15s; padding: 4px 8px; border-radius: 3px;
+}
+.header-back:hover { color: var(--amber); background: var(--amber-lo); }
+.header-title { font-family: var(--display); font-size: 28px; letter-spacing: .06em; color: #fff; }
+.header-title .em { color: var(--amber); }
+.header-meta { font-size: 10px; color: var(--muted); letter-spacing: .14em; text-transform: uppercase; }
+
+/* ── Tabs ───────────────────────────────── */
+.tabs { display: flex; gap: 0; margin-bottom: 24px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.tab-btn {
+  background: none; border: none; padding: 8px 16px;
+  color: var(--muted); font-family: var(--mono); font-size: 11px; font-weight: 600;
+  letter-spacing: .12em; text-transform: uppercase; cursor: pointer;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+  transition: color .15s, border-color .15s;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.on { color: var(--amber); border-color: var(--amber); }
+
+.panel { display: none; }
+.panel.on { display: block; animation: rise .3s ease both; }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ── Inputs ─────────────────────────────── */
+.io-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 700px) { .io-grid { grid-template-columns: 1fr; } }
+.io-col { display: flex; flex-direction: column; gap: 8px; }
+.field-label {
+  font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--amber);
+}
+textarea, .output-box {
+  width: 100%; min-height: 280px; resize: vertical;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 3px;
+  padding: 12px 14px; color: var(--text); font-family: var(--mono);
+  font-size: 12.5px; line-height: 1.6; outline: none; transition: border-color .15s;
+}
+textarea:focus { border-color: var(--amber); }
+textarea::placeholder { color: var(--muted); }
+.output-box {
+  background: var(--surface2); overflow: auto; white-space: pre-wrap; word-break: break-all;
+}
+
+.toolbar {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;
+}
+.tool-btn {
+  background: var(--surface2); border: 1px solid var(--border); border-radius: 3px; padding: 5px 12px;
+  color: var(--text); font-family: var(--mono); font-size: 11px; font-weight: 600;
+  letter-spacing: .06em; cursor: pointer; transition: all .15s; white-space: nowrap;
+}
+.tool-btn:hover { border-color: var(--amber); color: var(--amber); background: var(--amber-lo); }
+.tool-btn.primary { background: var(--amber); border-color: var(--amber); color: #000; }
+.tool-btn.primary:hover { background: #f0a030; border-color: #f0a030; }
+.tool-btn.danger { border-color: var(--red); color: var(--red); }
+.tool-btn.danger:hover { background: rgba(215,58,73,.1); }
+
+.status-bar {
+  padding: 8px 14px; border-radius: 3px; font-size: 11px;
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 10px; min-height: 32px;
+}
+.status-ok    { background: rgba(70,176,110,.1);  color: var(--green); border: 1px solid rgba(70,176,110,.2); }
+.status-err   { background: rgba(215,58,73,.1);   color: var(--red);   border: 1px solid rgba(215,58,73,.2); }
+.status-info  { background: rgba(232,148,40,.08); color: var(--amber); border: 1px solid rgba(232,148,40,.15); }
+.status-empty { background: transparent; border: 1px dashed var(--border); color: var(--muted); }
+
+/* JWT specific */
+.jwt-parts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+@media (max-width: 700px) { .jwt-parts { grid-template-columns: 1fr; } }
+.jwt-part {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 3px;
+  padding: 12px; font-family: var(--mono); font-size: 11.5px; overflow: auto;
+}
+.jwt-part-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.jwt-part-label { font-size: 10px; color: var(--amber); font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+.jwt-part pre { white-space: pre-wrap; word-break: break-all; font-size: 11px; line-height: 1.5; color: var(--text); }
+
+/* Stats specific */
+.stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+@media (max-width: 700px) { .stat-grid { grid-template-columns: repeat(2, 1fr); } }
+.stat-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 3px;
+  padding: 14px; text-align: center;
+}
+.stat-value { font-family: var(--display); font-size: 28px; color: var(--amber); letter-spacing: .04em; }
+.stat-label { font-size: 10px; color: var(--muted); letter-spacing: .14em; text-transform: uppercase; margin-top: 4px; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <header class="header">
+    <div class="header-left">
+      <a class="header-back" href="index.html">&#8592;</a>
+      <span class="header-title">TEXT <span class="em">TOOL</span></span>
+    </div>
+    <span class="header-meta">JWT / Encode / Hash / Transform / Format / Escape / Generate / Stats</span>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab-btn on" data-tab="jwt">JWT</button>
+    <button class="tab-btn" data-tab="encode">Encode</button>
+    <button class="tab-btn" data-tab="hash">Hash</button>
+    <button class="tab-btn" data-tab="transform">Transform</button>
+    <button class="tab-btn" data-tab="format">Format</button>
+    <button class="tab-btn" data-tab="escape">Escape</button>
+    <button class="tab-btn" data-tab="generate">Generate</button>
+    <button class="tab-btn" data-tab="stats">Stats</button>
+  </nav>
+
+  <!-- === TAB: JWT === -->
+  <section class="panel on" id="panel-jwt">
+    <div class="toolbar">
+      <button class="tool-btn primary" onclick="doJwt()">解析</button>
+      <button class="tool-btn" onclick="copyJwt()">复制 JSON</button>
+      <button class="tool-btn danger" onclick="clearJwt()">清空</button>
+    </div>
+    <div id="status-jwt" class="status-bar status-empty">粘贴 JWT token 解析</div>
+    <div class="io-col" style="margin-bottom:14px">
+      <div class="field-label">JWT Token</div>
+      <textarea id="jwt-in" placeholder="eyJhbGciOiJIUzI1NiIs..." style="min-height:100px"></textarea>
+    </div>
+    <div class="jwt-parts" id="jwt-parts">
+      <div class="jwt-part"><div class="jwt-part-head"><div class="jwt-part-label">Header</div><button class="tool-btn" style="padding:2px 8px;font-size:10px" onclick="copyOut('jwt-header','status-jwt','Header 已复制')">复制</button></div><pre id="jwt-header">(none)</pre></div>
+      <div class="jwt-part"><div class="jwt-part-head"><div class="jwt-part-label">Payload</div><button class="tool-btn" style="padding:2px 8px;font-size:10px" onclick="copyOut('jwt-payload','status-jwt','Payload 已复制')">复制</button></div><pre id="jwt-payload">(none)</pre></div>
+      <div class="jwt-part"><div class="jwt-part-head"><div class="jwt-part-label">Signature</div><button class="tool-btn" style="padding:2px 8px;font-size:10px" onclick="copyOut('jwt-sig','status-jwt','Signature 已复制')">复制</button></div><pre id="jwt-sig">(none)</pre></div>
+    </div>
+  </section>
+
+  <!-- === TAB: Encode === -->
+  <section class="panel" id="panel-encode">
+    <div class="toolbar">
+      <button class="tool-btn" onclick="enc('b64e')">Base64 Enc</button>
+      <button class="tool-btn" onclick="enc('b64d')">Base64 Dec</button>
+      <button class="tool-btn" onclick="enc('urle')">URL Enc</button>
+      <button class="tool-btn" onclick="enc('urld')">URL Dec</button>
+      <button class="tool-btn" onclick="enc('htmle')">HTML Enc</button>
+      <button class="tool-btn" onclick="enc('htmld')">HTML Dec</button>
+      <button class="tool-btn" onclick="enc('unie')">Unicode Esc</button>
+      <button class="tool-btn" onclick="enc('unid')">Unicode Unesc</button>
+      <button class="tool-btn" onclick="enc('hexe')">Hex Enc</button>
+      <button class="tool-btn" onclick="enc('hexd')">Hex Dec</button>
+      <button class="tool-btn" onclick="enc('bine')">Binary Enc</button>
+      <button class="tool-btn" onclick="enc('bind')">Binary Dec</button>
+      <button class="tool-btn" onclick="copyOut('enc-out','status-encode','结果已复制')">复制结果</button>
+      <button class="tool-btn danger" onclick="clearEnc()">清空</button>
+    </div>
+    <div id="status-encode" class="status-bar status-empty">输入文本选择操作</div>
+    <div class="io-grid">
+      <div class="io-col">
+        <div class="field-label">输入</div>
+        <textarea id="enc-in" placeholder="输入待处理文本..."></textarea>
+      </div>
+      <div class="io-col">
+        <div class="field-label">输出</div>
+        <div class="output-box" id="enc-out"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- === TAB: Hash === -->
+  <section class="panel" id="panel-hash">
+    <div class="toolbar">
+      <button class="tool-btn" onclick="doHash('md5')">MD5</button>
+      <button class="tool-btn" onclick="doHash('sha1')">SHA-1</button>
+      <button class="tool-btn" onclick="doHash('sha256')">SHA-256</button>
+      <button class="tool-btn" onclick="doHash('sha512')">SHA-512</button>
+      <button class="tool-btn" onclick="doHash('crc32')">CRC32</button>
+      <button class="tool-btn" onclick="copyOut('hash-out','status-hash','结果已复制')">复制结果</button>
+      <button class="tool-btn danger" onclick="clearHash()">清空</button>
+    </div>
+    <div id="status-hash" class="status-bar status-empty">输入文本计算哈希</div>
+    <div class="io-grid">
+      <div class="io-col">
+        <div class="field-label">输入</div>
+        <textarea id="hash-in" placeholder="输入文本..."></textarea>
+      </div>
+      <div class="io-col">
+        <div class="field-label">输出</div>
+        <div class="output-box" id="hash-out"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- === TAB: Transform === -->
+  <section class="panel" id="panel-transform">
+    <div class="toolbar">
+      <button class="tool-btn" onclick="trans('upper')">UPPER</button>
+      <button class="tool-btn" onclick="trans('lower')">lower</button>
+      <button class="tool-btn" onclick="trans('title')">Title Case</button>
+      <button class="tool-btn" onclick="trans('camel')">camelCase</button>
+      <button class="tool-btn" onclick="trans('pascal')">PascalCase</button>
+      <button class="tool-btn" onclick="trans('snake')">snake_case</button>
+      <button class="tool-btn" onclick="trans('kebab')">kebab-case</button>
+      <button class="tool-btn" onclick="trans('const')">CONST_CASE</button>
+      <button class="tool-btn" onclick="trans('reverse')">Reverse</button>
+      <button class="tool-btn" onclick="trans('rot13')">ROT13</button>
+      <button class="tool-btn" onclick="copyOut('trans-out','status-transform','结果已复制')">复制结果</button>
+      <button class="tool-btn danger" onclick="clearTrans()">清空</button>
+    </div>
+    <div id="status-transform" class="status-bar status-empty">输入文本变换</div>
+    <div class="io-grid">
+      <div class="io-col">
+        <div class="field-label">输入</div>
+        <textarea id="trans-in" placeholder="输入文本..."></textarea>
+      </div>
+      <div class="io-col">
+        <div class="field-label">输出</div>
+        <div class="output-box" id="trans-out"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- === TAB: Format === -->
+  <section class="panel" id="panel-format">
+    <div class="toolbar">
+      <button class="tool-btn" onclick="fmt('trim')">Trim 每行</button>
+      <button class="tool-btn" onclick="fmt('dedupEmpty')">去多余空行</button>
+      <button class="tool-btn" onclick="fmt('dedupLine')">去重行</button>
+      <button class="tool-btn" onclick="fmt('sortAsc')">排序 A-Z</button>
+      <button class="tool-btn" onclick="fmt('sortDesc')">排序 Z-A</button>
+      <button class="tool-btn" onclick="fmt('sortLen')">按长度排序</button>
+      <button class="tool-btn" onclick="fmt('addLn')">添加行号</button>
+      <button class="tool-btn" onclick="fmt('tab2sp')">Tab &rarr; 空格</button>
+      <button class="tool-btn" onclick="fmt('sp2tab')">空格 &rarr; Tab</button>
+      <button class="tool-btn" onclick="fmt('deaccent')">去重音</button>
+      <button class="tool-btn" onclick="copyOut('fmt-out','status-format','结果已复制')">复制结果</button>
+      <button class="tool-btn danger" onclick="clearFmt()">清空</button>
+    </div>
+    <div id="status-format" class="status-bar status-empty">输入文本格式化</div>
+    <div class="io-grid">
+      <div class="io-col">
+        <div class="field-label">输入</div>
+        <textarea id="fmt-in" placeholder="输入文本..."></textarea>
+      </div>
+      <div class="io-col">
+        <div class="field-label">输出</div>
+        <div class="output-box" id="fmt-out"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- === TAB: Escape === -->
+  <section class="panel" id="panel-escape">
+    <div class="toolbar">
+      <button class="tool-btn" onclick="escAction('jsonE')">JSON Esc</button>
+      <button class="tool-btn" onclick="escAction('jsonD')">JSON Unesc</button>
+      <button class="tool-btn" onclick="escAction('jsE')">JS Esc</button>
+      <button class="tool-btn" onclick="escAction('jsD')">JS Unesc</button>
+      <button class="tool-btn" onclick="escAction('regex')">Regex Esc</button>
+      <button class="tool-btn" onclick="escAction('sql')">SQL Esc</button>
+      <button class="tool-btn" onclick="copyOut('esc-out','status-escape','结果已复制')">复制结果</button>
+      <button class="tool-btn danger" onclick="clearEsc()">清空</button>
+    </div>
+    <div id="status-escape" class="status-bar status-empty">输入文本转义/去转义</div>
+    <div class="io-grid">
+      <div class="io-col">
+        <div class="field-label">输入</div>
+        <textarea id="esc-in" placeholder="输入文本..."></textarea>
+      </div>
+      <div class="io-col">
+        <div class="field-label">输出</div>
+        <div class="output-box" id="esc-out"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- === TAB: Generate === -->
+  <section class="panel" id="panel-generate">
+    <div class="toolbar">
+      <button class="tool-btn" onclick="gen('uuid')">UUID v4</button>
+      <button class="tool-btn" onclick="gen('rand8')">随机 8位</button>
+      <button class="tool-btn" onclick="gen('rand16')">随机 16位</button>
+      <button class="tool-btn" onclick="gen('rand32')">随机 32位</button>
+      <button class="tool-btn" onclick="gen('passwd')">强密码</button>
+      <button class="tool-btn" onclick="gen('lorem')">Lorem 段落</button>
+      <button class="tool-btn" onclick="copyOut('gen-out','status-generate','结果已复制')">复制结果</button>
+      <button class="tool-btn danger" onclick="clearGen()">清空</button>
+    </div>
+    <div id="status-generate" class="status-bar status-empty">点击按钮生成</div>
+    <div class="io-col">
+      <div class="field-label">结果</div>
+      <div class="output-box" id="gen-out" style="min-height:200px"></div>
+    </div>
+  </section>
+
+  <!-- === TAB: Stats === -->
+  <section class="panel" id="panel-stats">
+    <div class="toolbar">
+      <button class="tool-btn" onclick="copyOut('stats-extract','status-stats','提取已复制')">复制提取</button>
+      <button class="tool-btn danger" onclick="clearStats()">清空</button>
+    </div>
+    <div id="status-stats" class="status-bar status-empty">输入文本分析</div>
+    <div class="io-col" style="margin-bottom:14px">
+      <div class="field-label">输入</div>
+      <textarea id="stats-in" placeholder="粘贴文本进行分析..." style="min-height:120px" oninput="doStats()"></textarea>
+    </div>
+    <div class="stat-grid" id="stat-grid">
+      <div class="stat-card"><div class="stat-value" id="st-chars">0</div><div class="stat-label">字符</div></div>
+      <div class="stat-card"><div class="stat-value" id="st-words">0</div><div class="stat-label">单词</div></div>
+      <div class="stat-card"><div class="stat-value" id="st-lines">0</div><div class="stat-label">行</div></div>
+      <div class="stat-card"><div class="stat-value" id="st-bytes">0</div><div class="stat-label">字节</div></div>
+    </div>
+    <div class="field-label">提取结果</div>
+    <div class="output-box" id="stats-extract" style="min-height:120px">(无)</div>
+  </section>
+
+</div>
+
+<script>
+'use strict';
+
+/* ── Tab switching ───────────────────────── */
+document.getElementById('tabs').addEventListener('click', e => {
+  const btn = e.target.closest('.tab-btn');
+  if (!btn) return;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('on'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('panel-' + btn.dataset.tab).classList.add('on');
+});
+
+/* ── Status helpers ──────────────────────── */
+function setStatus(id, type, html) {
+  const el = document.getElementById(id);
+  el.className = 'status-bar status-' + type;
+  el.innerHTML = html;
+}
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function out(id, text) {
+  document.getElementById(id).textContent = text;
+}
+function copyText(text, statusId, label) {
+  if (!text) return;
+  navigator.clipboard.writeText(text).then(() => setStatus(statusId,'ok','✓ ' + (label||'已复制'))).catch(()=>{});
+}
+function copyOut(elId, statusId, label) {
+  copyText(document.getElementById(elId).textContent, statusId, label);
+}
+
+/* ═══════════════════════════════════════════
+   TAB: JWT
+   ═══════════════════════════════════════════ */
+function doJwt() {
+  const raw = document.getElementById('jwt-in').value.trim();
+  if (!raw) { setStatus('status-jwt','empty','输入为空'); return; }
+  const parts = raw.split('.');
+  if (parts.length !== 3) { setStatus('status-jwt','err','❌ 无效的 JWT 格式'); return; }
+  try {
+    const h = JSON.parse(atob(parts[0].replace(/-/g,'+').replace(/_/g,'/')));
+    const p = JSON.parse(atob(parts[1].replace(/-/g,'+').replace(/_/g,'/')));
+    document.getElementById('jwt-header').textContent = JSON.stringify(h, null, 2);
+    document.getElementById('jwt-payload').textContent = JSON.stringify(p, null, 2);
+    document.getElementById('jwt-sig').textContent = parts[2];
+    setStatus('status-jwt','ok','✓ 解析成功');
+  } catch(e) {
+    setStatus('status-jwt','err','❌ 解析失败: ' + esc(e.message));
+  }
+}
+function copyJwt() {
+  const t = document.getElementById('jwt-payload').textContent;
+  if (!t || t === '(none)') return;
+  navigator.clipboard.writeText(t).then(() => setStatus('status-jwt','ok','✓ Payload 已复制'));
+}
+function clearJwt() {
+  document.getElementById('jwt-in').value = '';
+  document.getElementById('jwt-header').textContent = '(none)';
+  document.getElementById('jwt-payload').textContent = '(none)';
+  document.getElementById('jwt-sig').textContent = '(none)';
+  setStatus('status-jwt','empty','已清空');
+}
+
+/* ═══════════════════════════════════════════
+   TAB: Encode
+   ═══════════════════════════════════════════ */
+const encMap = {
+  b64e: s => btoa(new TextEncoder().encode(s).reduce((a,b)=>a+String.fromCharCode(b),'')),
+  b64d: s => new TextDecoder().decode(Uint8Array.from(atob(s), c=>c.charCodeAt(0))),
+  urle: s => encodeURIComponent(s),
+  urld: s => decodeURIComponent(s),
+  htmle: s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
+  htmld: s => s.replace(/&(?:amp|lt|gt|quot|#39);/g, c => ({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"}[c])),
+  unie: s => s.replace(/[^\x00-\x7F]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4,'0')),
+  unid: s => s.replace(/\\u([0-9a-fA-F]{4})/g, (_,h) => String.fromCharCode(parseInt(h,16))),
+  hexe: s => new TextEncoder().encode(s).reduce((a,b) => a + b.toString(16).padStart(2,'0') + ' ', '').trim(),
+  hexd: s => new TextDecoder().decode(Uint8Array.from(s.match(/[0-9a-fA-F]{2}/g)||[], b => parseInt(b,16))),
+  bine: s => new TextEncoder().encode(s).reduce((a,b) => a + b.toString(2).padStart(8,'0') + ' ', '').trim(),
+  bind: s => new TextDecoder().decode(Uint8Array.from((s.match(/[01]{8}/g)||[]), b => parseInt(b,2))),
+};
+function enc(op) {
+  const s = document.getElementById('enc-in').value;
+  if (!s) { setStatus('status-encode','empty','输入为空'); return; }
+  try {
+    const r = encMap[op](s);
+    out('enc-out', r);
+    setStatus('status-encode','ok','✓ 完成');
+  } catch(e) { setStatus('status-encode','err','❌ ' + esc(e.message)); }
+}
+function clearEnc() { document.getElementById('enc-in').value = ''; out('enc-out',''); setStatus('status-encode','empty','已清空'); }
+
+/* ═══════════════════════════════════════════
+   TAB: Hash (MD5, SHA, CRC32)
+   ═══════════════════════════════════════════ */
+
+/* ── MD5 ─────────────────────────────────── */
+function md5(str) {
+  const k = new Uint32Array([0xd76aa478,0xe8c7b756,0x242070db,0xc1bdceee,0xf57c0faf,0x4787c62a,0xa8304613,0xfd469501,0x698098d8,0x8b44f7af,0xffff5bb1,0x895cd7be,0x6b901122,0xfd987193,0xa679438e,0x49b40821,0xf61e2562,0xc040b340,0x265e5a51,0xe9b6c7aa,0xd62f105d,0x02441453,0xd8a1e681,0xe7d3fbc8,0x21e1cde6,0xc33707d6,0xf4d50d87,0x455a14ed,0xa9e3e905,0xfcefa3f8,0x676f02d9,0x8d2a4c8a,0xfffa3942,0x8771f681,0x6d9d6122,0xfde5380c,0xa4beea44,0x4bdecfa9,0xf6bb4b60,0xbebfbc70,0x289b7ec6,0xeaa127fa,0xd4ef3085,0x04881d05,0xd9d4d039,0xe6db99e5,0x1fa27cf8,0xc4ac5665,0xf4292244,0x432aff97,0xab9423a7,0xfc93a039,0x655b59c3,0x8f0ccc92,0xffeff47d,0x85845dd1,0x6fa87e4f,0xfe2ce6e0,0xa3014314,0x4e0811a1,0xf7537e82,0xbd3af235,0x2ad7d2bb,0xeb86d391]);
+  const r = [7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+  const s = unescape(encodeURIComponent(str));
+  const N = s.length;
+  const M = new Uint8Array(((N + 8) >> 6) + 1 << 6);
+  for (let i = 0; i < N; i++) M[i] = s.charCodeAt(i);
+  M[N] = 0x80;
+  const lenBits = BigInt(N * 8);
+  const view = new DataView(M.buffer);
+  view.setUint32(M.length - 8, Number(lenBits & BigInt(0xFFFFFFFF)), true);
+  view.setUint32(M.length - 4, Number(lenBits >> BigInt(32)), true);
+  let h0=0x67452301, h1=0xEFCDAB89, h2=0x98BADCFE, h3=0x10325476;
+  for (let i = 0; i < M.length; i += 64) {
+    const w = new Uint32Array(16);
+    for (let j = 0; j < 16; j++) w[j] = view.getUint32(i + j*4, true);
+    let a=h0, b=h1, c=h2, d=h3;
+    for (let j = 0; j < 64; j++) {
+      let f, g;
+      if (j < 16) { f = (b & c) | (~b & d); g = j; }
+      else if (j < 32) { f = (d & b) | (~d & c); g = (5*j + 1) & 15; }
+      else if (j < 48) { f = b ^ c ^ d; g = (3*j + 5) & 15; }
+      else { f = c ^ (b | ~d); g = (7*j) & 15; }
+      const temp = d;
+      d = c; c = b;
+      b = b + leftRotate((a + f + k[j] + w[g]) | 0, r[j]);
+      a = temp;
+    }
+    h0 = (h0 + a) | 0; h1 = (h1 + b) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0;
+  }
+  return [h0,h1,h2,h3].map(h => (h>>>0).toString(16).padStart(8,'0')).join('');
+  function leftRotate(x, c) { return (x << c) | (x >>> (32 - c)); }
+}
+
+/* ── CRC32 ───────────────────────────────── */
+function crc32(str) {
+  let c; const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; table[n] = c; }
+  let crc = 0 ^ (-1);
+  const buf = new TextEncoder().encode(str);
+  for (let i = 0; i < buf.length; i++) crc = (crc >>> 8) ^ table[(crc ^ buf[i]) & 0xFF];
+  return ((crc ^ (-1)) >>> 0).toString(16).padStart(8,'0');
+}
+
+/* ── SHA via crypto.subtle ──────────────── */
+async function sha(algo, str) {
+  const buf = new TextEncoder().encode(str);
+  const hash = await crypto.subtle.digest(algo, buf);
+  return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+async function doHash(type) {
+  const s = document.getElementById('hash-in').value;
+  if (!s) { setStatus('status-hash','empty','输入为空'); return; }
+  setStatus('status-hash','info','计算中...');
+  try {
+    let r;
+    if (type === 'md5') r = md5(s);
+    else if (type === 'crc32') r = crc32(s);
+    else r = await sha(type.toUpperCase().replace('SHA','SHA-'), s);
+    out('hash-out', r);
+    setStatus('status-hash','ok','✓ ' + type.toUpperCase() + ' = ' + r.slice(0,16) + (r.length>16?'...':''));
+  } catch(e) { setStatus('status-hash','err','❌ ' + esc(e.message)); }
+}
+function clearHash() { document.getElementById('hash-in').value = ''; out('hash-out',''); setStatus('status-hash','empty','已清空'); }
+
+/* ═══════════════════════════════════════════
+   TAB: Transform
+   ═══════════════════════════════════════════ */
+function trans(op) {
+  const s = document.getElementById('trans-in').value;
+  if (!s) { setStatus('status-transform','empty','输入为空'); return; }
+  let r;
+  switch(op) {
+    case 'upper': r = s.toUpperCase(); break;
+    case 'lower': r = s.toLowerCase(); break;
+    case 'title': r = s.replace(/\w\S*/g, t => t[0].toUpperCase() + t.slice(1).toLowerCase()); break;
+    case 'camel': r = s.replace(/[-_\s]+(.)?/g, (_,c) => c ? c.toUpperCase() : '').replace(/^[A-Z]/, c => c.toLowerCase()); break;
+    case 'pascal': r = s.replace(/[-_\s]+(.)?/g, (_,c) => c ? c.toUpperCase() : '').replace(/^[a-z]/, c => c.toUpperCase()); break;
+    case 'snake': r = s.replace(/[A-Z]/g, c => '_' + c.toLowerCase()).replace(/[-\s]+/g,'_').replace(/^_+|_+$/g,'').replace(/_+/g,'_'); break;
+    case 'kebab': r = s.replace(/[A-Z]/g, c => '-' + c.toLowerCase()).replace(/[_\s]+/g,'-').replace(/^-+|-+$/g,'').replace(/-+/g,'-'); break;
+    case 'const': r = s.replace(/[A-Z]/g, c => '_' + c).replace(/[-\s]+/g,'_').replace(/^_+|_+$/g,'').replace(/_+/g,'_').toUpperCase(); break;
+    case 'reverse': r = [...s].reverse().join(''); break;
+    case 'rot13': r = s.replace(/[a-zA-Z]/g, c => { const x = c.charCodeAt(0) + 13; return String.fromCharCode((c <= 'Z' ? 90 : 122) >= x ? x : x - 26); }); break;
+    default: r = s;
+  }
+  out('trans-out', r);
+  setStatus('status-transform','ok','✓ 完成');
+}
+function clearTrans() { document.getElementById('trans-in').value = ''; out('trans-out',''); setStatus('status-transform','empty','已清空'); }
+
+/* ═══════════════════════════════════════════
+   TAB: Format
+   ═══════════════════════════════════════════ */
+function fmt(op) {
+  const s = document.getElementById('fmt-in').value;
+  if (!s) { setStatus('status-format','empty','输入为空'); return; }
+  let r;
+  const lines = s.split('\n');
+  switch(op) {
+    case 'trim': r = lines.map(l => l.trim()).join('\n'); break;
+    case 'dedupEmpty': r = s.replace(/\n{3,}/g, '\n\n'); break;
+    case 'dedupLine': { const seen = new Set(); r = lines.filter(l => { if (seen.has(l)) return false; seen.add(l); return true; }).join('\n'); break; }
+    case 'sortAsc': r = lines.slice().sort((a,b) => a.localeCompare(b)).join('\n'); break;
+    case 'sortDesc': r = lines.slice().sort((a,b) => b.localeCompare(a)).join('\n'); break;
+    case 'sortLen': r = lines.slice().sort((a,b) => a.length - b.length).join('\n'); break;
+    case 'addLn': r = lines.map((l,i) => (i+1).toString().padStart(String(lines.length).length,'0') + ': ' + l).join('\n'); break;
+    case 'tab2sp': r = s.replace(/\t/g, '  '); break;
+    case 'sp2tab': r = s.replace(/  /g, '\t'); break;
+    case 'deaccent': r = s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); break;
+    default: r = s;
+  }
+  out('fmt-out', r);
+  setStatus('status-format','ok','✓ 完成');
+}
+function clearFmt() { document.getElementById('fmt-in').value = ''; out('fmt-out',''); setStatus('status-format','empty','已清空'); }
+
+/* ═══════════════════════════════════════════
+   TAB: Escape
+   ═══════════════════════════════════════════ */
+function escAction(op) {
+  const s = document.getElementById('esc-in').value;
+  if (!s) { setStatus('status-escape','empty','输入为空'); return; }
+  let r;
+  switch(op) {
+    case 'jsonE': r = JSON.stringify(s); break;
+    case 'jsonD': try { r = JSON.parse(s); } catch(e) { setStatus('status-escape','err','❌ ' + esc(e.message)); return; } break;
+    case 'jsE': r = s.replace(/[\\'"\n\r\t]/g, c => ({'\\':'\\\\','\'':'\\\'','"':'\\"','\n':'\\n','\r':'\\r','\t':'\\t'}[c])); break;
+    case 'jsD': r = s.replace(/\\\\/g,'\\').replace(/\\n/g,'\n').replace(/\\r/g,'\r').replace(/\\t/g,'\t').replace(/\\'/g,"'").replace(/\\"/g,'"'); break;
+    case 'regex': r = s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); break;
+    case 'sql': r = s.replace(/'/g, "''").replace(/\\/g, '\\\\'); break;
+    default: r = s;
+  }
+  if (typeof r !== 'string') r = String(r);
+  out('esc-out', r);
+  setStatus('status-escape','ok','✓ 完成');
+}
+function clearEsc() { document.getElementById('esc-in').value = ''; out('esc-out',''); setStatus('status-escape','empty','已清空'); }
+
+/* ═══════════════════════════════════════════
+   TAB: Generate
+   ═══════════════════════════════════════════ */
+function gen(op) {
+  let r;
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  const all = chars + '!@#$%^&*()_+-=[]{}|;:,.<>?';
+  const rand = (n, pool) => Array.from(crypto.getRandomValues(new Uint32Array(n))).map(x => pool[x % pool.length]).join('');
+  switch(op) {
+    case 'uuid': r = ([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)); break;
+    case 'rand8': r = rand(8, chars); break;
+    case 'rand16': r = rand(16, chars); break;
+    case 'rand32': r = rand(32, chars); break;
+    case 'passwd': r = rand(16, all); break;
+    case 'lorem': r = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.'; break;
+    default: r = '';
+  }
+  out('gen-out', r);
+  setStatus('status-generate','ok','✓ 已生成');
+}
+function clearGen() { out('gen-out',''); setStatus('status-generate','empty','已清空'); }
+
+/* ═══════════════════════════════════════════
+   TAB: Stats
+   ═══════════════════════════════════════════ */
+function doStats() {
+  const s = document.getElementById('stats-in').value;
+  const enc = new TextEncoder();
+  document.getElementById('st-chars').textContent = s.length;
+  document.getElementById('st-words').textContent = (s.trim().match(/\S+/g) || []).length;
+  document.getElementById('st-lines').textContent = s ? s.split('\n').length : 0;
+  document.getElementById('st-bytes').textContent = enc.encode(s).length;
+
+  const urls = s.match(/https?:\/\/[^\s\"<>]+/g) || [];
+  const emails = s.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g) || [];
+  const ips = s.match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g) || [];
+  const phones = s.match(/\b1[3-9]\d{9}\b/g) || [];
+
+  let parts = [];
+  if (urls.length) parts.push(`URL (${urls.length}):\n` + urls.map(u => '  ' + u).join('\n'));
+  if (emails.length) parts.push(`Email (${emails.length}):\n` + emails.map(e => '  ' + e).join('\n'));
+  if (ips.length) parts.push(`IP (${ips.length}):\n` + ips.map(i => '  ' + i).join('\n'));
+  if (phones.length) parts.push(`手机号 (${phones.length}):\n` + phones.map(p => '  ' + p).join('\n'));
+
+  out('stats-extract', parts.length ? parts.join('\n\n') : '(无)');
+  setStatus('status-stats','ok','统计已更新');
+}
+function clearStats() {
+  document.getElementById('stats-in').value = '';
+  document.getElementById('st-chars').textContent = '0';
+  document.getElementById('st-words').textContent = '0';
+  document.getElementById('st-lines').textContent = '0';
+  document.getElementById('st-bytes').textContent = '0';
+  out('stats-extract','(无)');
+  setStatus('status-stats','empty','已清空');
+}
+
+/* ── Cache ───────────────────────────────── */
+const CACHE_KEY = 'text-tool';
+const cacheInputs = ['jwt-in','enc-in','hash-in','trans-in','fmt-in','esc-in','stats-in'];
+function cacheSave() {
+  const d = {};
+  cacheInputs.forEach(id => { const el = document.getElementById(id); if (el) d[id] = el.value; });
+  d.tab = document.querySelector('.tab-btn.on')?.dataset.tab || 'jwt';
+  localStorage.setItem(CACHE_KEY, JSON.stringify(d));
+}
+function cacheLoad() {
+  const raw = localStorage.getItem(CACHE_KEY);
+  if (!raw) return;
+  try {
+    const d = JSON.parse(raw);
+    cacheInputs.forEach(id => { const el = document.getElementById(id); if (el && d[id] !== undefined) el.value = d[id]; });
+    if (d.tab) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('on', b.dataset.tab === d.tab));
+      document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'panel-' + d.tab));
+    }
+  } catch(e) {}
+}
+cacheInputs.forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('input', cacheSave); });
+document.getElementById('tabs').addEventListener('click', e => { if (e.target.closest('.tab-btn')) cacheSave(); });
+window.addEventListener('DOMContentLoaded', cacheLoad);
+</script>
+</body>
+</html>

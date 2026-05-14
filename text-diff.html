@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Text Diff</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:         #07090b;
+  --surface:    #0e1218;
+  --surface2:   #141a22;
+  --border:     #1c2530;
+  --text:       #a8b8c8;
+  --muted:      #4e6070;
+  --subtle:     #1e2830;
+
+  --del-row:    rgba(215,58,73,.08);
+  --del-ln:     rgba(215,58,73,.2);
+  --del-mark:   #d73a49;
+  --del-char:   rgba(215,58,73,.32);
+
+  --add-row:    rgba(70,176,110,.08);
+  --add-ln:     rgba(70,176,110,.2);
+  --add-mark:   #46b06e;
+  --add-char:   rgba(70,176,110,.32);
+
+  --hunk-bg:    rgba(232,148,40,.1);
+  --hunk-text:  #e89428;
+  --amber:      #e89428;
+  --amber-lo:   rgba(232,148,40,.1);
+  --amber-md:   rgba(232,148,40,.2);
+
+  --mono: 'IBM Plex Mono', 'Courier New', monospace;
+  --display: 'Bebas Neue', var(--mono);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg); color: var(--text); font-family: var(--mono);
+  font-size: 13px; line-height: 1.55; min-height: 100vh; overflow-x: hidden;
+}
+body::before {
+  content: ''; position: fixed; inset: 0;
+  background-image: radial-gradient(circle, rgba(28,37,48,.9) 1px, transparent 1px);
+  background-size: 28px 28px; background-position: 14px 14px;
+  pointer-events: none; z-index: 0;
+}
+body::after {
+  content: ''; position: fixed; inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,.06) 2px, rgba(0,0,0,.06) 4px);
+  pointer-events: none; z-index: 999;
+}
+.page { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 0 36px 60px; }
+
+/* ── Header ─────────────────────────────── */
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 28px 0; border-bottom: 1px solid var(--border); margin-bottom: 32px;
+}
+.header-left { display: flex; align-items: center; gap: 14px; }
+.header-back {
+  color: var(--muted); font-size: 18px; text-decoration: none;
+  transition: color .15s; padding: 4px 8px; border-radius: 3px;
+}
+.header-back:hover { color: var(--amber); background: var(--amber-lo); }
+.header-title { font-family: var(--display); font-size: 28px; letter-spacing: .06em; color: #fff; }
+.header-title .em { color: var(--amber); }
+.header-meta { font-size: 10px; color: var(--muted); letter-spacing: .14em; text-transform: uppercase; }
+
+/* ── Inputs ─────────────────────────────── */
+.input-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 14px; margin-bottom: 12px;
+}
+@media (max-width: 700px) { .input-grid { grid-template-columns: 1fr; } }
+.input-col { display: flex; flex-direction: column; gap: 8px; }
+.field-label {
+  font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+}
+.label-del { color: var(--del-mark); }
+.label-add { color: var(--add-mark); }
+textarea {
+  width: 100%; min-height: 180px; resize: vertical;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 3px;
+  padding: 12px 14px; color: var(--text); font-family: var(--mono);
+  font-size: 12.5px; line-height: 1.6; outline: none;
+  transition: border-color .15s;
+}
+textarea:focus { border-color: var(--amber); }
+textarea::placeholder { color: var(--muted); }
+
+/* ── Toolbar ────────────────────────────── */
+.toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.filename-input {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 3px; padding: 6px 10px;
+  color: var(--text); font-family: var(--mono); font-size: 12.5px;
+  outline: none; width: 200px; transition: border-color .15s;
+}
+.filename-input:focus { border-color: var(--amber); }
+.filename-input::placeholder { color: var(--muted); }
+.view-toggle {
+  display: flex; background: var(--surface2);
+  border: 1px solid var(--border); border-radius: 3px; overflow: hidden;
+}
+.vt-btn {
+  background: none; border: none; padding: 5px 14px;
+  color: var(--muted); font-family: var(--mono);
+  font-size: 11px; font-weight: 600; letter-spacing: .06em; cursor: pointer;
+  transition: all .15s;
+}
+.vt-btn + .vt-btn { border-left: 1px solid var(--border); }
+.vt-btn.on { background: var(--surface); color: var(--amber); }
+.vt-btn:hover:not(.on) { color: var(--text); }
+.tool-btn {
+  background: var(--surface2); border: 1px solid var(--border); border-radius: 3px; padding: 5px 14px;
+  color: var(--text); font-family: var(--mono); font-size: 11px; font-weight: 600;
+  letter-spacing: .06em; cursor: pointer; transition: all .15s;
+}
+.tool-btn:hover { border-color: var(--amber); color: var(--amber); background: var(--amber-lo); }
+.tool-btn.primary { background: var(--amber); border-color: var(--amber); color: #000; }
+.tool-btn.primary:hover { background: #f0a030; border-color: #f0a030; }
+.run-btn { margin-left: auto; }
+
+/* ── Diff section ───────────────────────── */
+.diff-section {
+  margin-top: 24px;
+  opacity: 0; transform: translateY(8px);
+  transition: opacity .3s ease, transform .3s ease;
+  pointer-events: none;
+}
+.diff-section.show { opacity: 1; transform: none; pointer-events: auto; }
+.diff-meta {
+  display: flex; align-items: center; gap: 14px;
+  margin-bottom: 10px; font-size: 13px; color: var(--muted);
+}
+.diff-stat { font-weight: 700; }
+.diff-stat-add { color: var(--add-mark); }
+.diff-stat-del { color: var(--del-mark); }
+
+/* ── Diff file box ──────────────────────── */
+.diff-file { border: 1px solid var(--border); border-radius: 3px; overflow: hidden; }
+.diff-file-header {
+  background: var(--surface2); border-bottom: 1px solid var(--border);
+  padding: 9px 14px; display: flex; align-items: center; gap: 10px;
+}
+.diff-file-icon { opacity: .6; font-size: 13px; }
+.diff-file-name { font-family: var(--mono); font-size: 13px; flex: 1; }
+.pill {
+  font-size: 11px; font-weight: 700;
+  padding: 2px 7px; border-radius: 20px;
+  font-family: var(--mono);
+}
+.pill-add { background: var(--add-ln); color: var(--add-mark); }
+.pill-del { background: var(--del-ln); color: var(--del-mark); }
+
+/* ── Diff table ─────────────────────────── */
+.diff-scroll { overflow-x: auto; }
+.diff-table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--mono); font-size: 12.5px; line-height: 1.5;
+}
+
+/* Row base styles */
+tr.hunk > td    { background: var(--hunk-bg); }
+tr.ctx  > td    { background: var(--bg); }
+tr.ctx:hover > td { background: var(--surface); }
+tr.del  > td    { background: var(--del-row); }
+tr.add  > td    { background: var(--add-row); }
+
+/* Line number cells */
+td.ln-old, td.ln-new {
+  text-align: right; padding: 0 8px 0 4px;
+  color: var(--muted); font-size: 11.5px;
+  user-select: none; vertical-align: top;
+  border-right: 1px solid var(--subtle);
+  width: 52px; min-width: 52px;
+}
+tr.ctx > td.ln-old,
+tr.ctx > td.ln-new   { background: var(--surface2); }
+tr.del > td.ln-old   { background: var(--del-ln) !important; color: var(--del-mark); }
+tr.add > td.ln-new   { background: var(--add-ln) !important; color: var(--add-mark); }
+
+/* Marker cell */
+td.line-marker {
+  width: 22px; min-width: 22px;
+  text-align: center; padding: 0;
+  user-select: none; vertical-align: top; font-weight: 700;
+}
+tr.hunk > td.line-marker { }
+tr.ctx  > td.line-marker { color: var(--muted); }
+tr.del  > td.line-marker { color: var(--del-mark); }
+tr.add  > td.line-marker { color: var(--add-mark); }
+
+/* Content cell */
+td.line-content {
+  padding: 0 12px 0 4px; vertical-align: top;
+  white-space: pre-wrap; word-break: break-all;
+}
+td.hunk-content {
+  padding: 3px 14px; font-style: italic; color: var(--hunk-text); vertical-align: top;
+}
+
+/* Char-level highlights */
+mark.char-del {
+  background: var(--del-char); border-radius: 2px;
+  padding: 0 1px; color: inherit;
+}
+mark.char-add {
+  background: var(--add-char); border-radius: 2px;
+  padding: 0 1px; color: inherit;
+}
+
+/* Expand row */
+tr.expand-row > td {
+  background: var(--surface);
+  border-top: 1px dashed var(--subtle);
+  border-bottom: 1px dashed var(--subtle);
+  text-align: center; padding: 5px;
+}
+.expand-btn {
+  background: none; border: none;
+  color: var(--hunk-text); font-family: var(--mono);
+  font-size: 12px; cursor: pointer;
+  padding: 3px 14px; border-radius: 4px;
+  transition: background .15s;
+}
+.expand-btn:hover { background: var(--hunk-bg); }
+
+/* No differences */
+.no-diff {
+  text-align: center; padding: 48px 24px; color: var(--muted);
+}
+.no-diff-icon { font-size: 28px; margin-bottom: 10px; }
+
+/* Split view */
+td.sp-ln {
+  text-align: right; padding: 0 8px 0 4px;
+  font-size: 11.5px; user-select: none;
+  vertical-align: top; border-right: 1px solid var(--subtle);
+  width: 52px; min-width: 52px;
+}
+td.sp-mk {
+  width: 22px; min-width: 22px;
+  text-align: center; padding: 0;
+  user-select: none; vertical-align: top; font-weight: 700;
+}
+td.sp-ct {
+  padding: 0 12px 0 4px; vertical-align: top;
+  white-space: pre-wrap; word-break: break-all;
+}
+td.sp-div { width: 1px; padding: 0; background: var(--subtle); }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+<header class="header">
+  <div class="header-left">
+    <a class="header-back" href="index.html">&#8592;</a>
+    <span class="header-title">TEXT <span class="em">DIFF</span></span>
+  </div>
+  <span class="header-meta">Unified / Side-by-side</span>
+</header>
+
+<div class="input-grid">
+  <div class="input-col">
+    <div class="field-label label-del">&#8212; Original</div>
+    <textarea id="ta-old" placeholder="Paste original text here&#8230;"></textarea>
+  </div>
+  <div class="input-col">
+    <div class="field-label label-add">+ Modified</div>
+    <textarea id="ta-new" placeholder="Paste modified text here&#8230;"></textarea>
+  </div>
+</div>
+
+<div class="toolbar">
+  <input class="filename-input" id="fname" type="text" placeholder="filename.txt" value="file.txt">
+  <div class="view-toggle">
+    <button class="vt-btn on" id="sv-u" onclick="setView('u')">Unified</button>
+    <button class="vt-btn" id="sv-s" onclick="setView('s')">Side by side</button>
+  </div>
+  <button class="tool-btn primary run-btn" onclick="run()">Generate diff</button>
+</div>
+
+<section class="diff-section" id="diff-section">
+  <div class="diff-meta" id="diff-meta"></div>
+  <div class="diff-file">
+    <div class="diff-file-header">
+      <span class="diff-file-icon">&#128196;</span>
+      <span class="diff-file-name" id="disp-fname">file.txt</span>
+      <span class="pill pill-add" id="pill-add" style="display:none"></span>
+      <span class="pill pill-del" id="pill-del" style="display:none"></span>
+    </div>
+    <div class="diff-scroll">
+      <table class="diff-table" id="diff-table"></table>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<script>
+'use strict';
+
+let VIEW = 'u';
+let DL   = [];    // processed diff lines
+let FV   = new Set(); // force-visible line indices
+
+const CTX = 3;
+
+// ── Helpers ──────────────────────────────────────────────────────────
+const esc = s =>
+  String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+// ── LCS diff for lines ───────────────────────────────────────────────
+function lcsLines(a, b) {
+  const m = a.length, n = b.length;
+  if (!m && !n) return [];
+  if (m * n > 400000) {
+    // Fallback for very large inputs
+    return [...a.map(s=>({t:'d',s})), ...b.map(s=>({t:'i',s}))];
+  }
+  const dp = Array.from({length: m+1}, () => new Int32Array(n+1));
+  for (let i = 1; i <= m; i++)
+    for (let j = 1; j <= n; j++)
+      dp[i][j] = a[i-1]===b[j-1]
+        ? dp[i-1][j-1]+1
+        : Math.max(dp[i-1][j], dp[i][j-1]);
+  const out = [];
+  let i = m, j = n;
+  while (i > 0 || j > 0) {
+    if (i>0 && j>0 && a[i-1]===b[j-1]) { out.unshift({t:'e',s:a[i-1]}); i--; j--; }
+    else if (i>0 && (j===0 || dp[i-1][j]>=dp[i][j-1])) { out.unshift({t:'d',s:a[i-1]}); i--; }
+    else { out.unshift({t:'i',s:b[j-1]}); j--; }
+  }
+  return out;
+}
+
+// ── LCS diff for chars ───────────────────────────────────────────────
+function lcsChars(a, b) {
+  if (a.length * b.length > 20000) return null;
+  const ac = [...a], bc = [...b], m = ac.length, n = bc.length;
+  const dp = Array.from({length: m+1}, () => new Int32Array(n+1));
+  for (let i = 1; i <= m; i++)
+    for (let j = 1; j <= n; j++)
+      dp[i][j] = ac[i-1]===bc[j-1]
+        ? dp[i-1][j-1]+1
+        : Math.max(dp[i-1][j], dp[i][j-1]);
+  const out = [];
+  let i = m, j = n;
+  while (i > 0 || j > 0) {
+    if (i>0 && j>0 && ac[i-1]===bc[j-1]) { out.unshift({t:'e',c:ac[i-1]}); i--; j--; }
+    else if (i>0 && (j===0 || dp[i-1][j]>=dp[i][j-1])) { out.unshift({t:'d',c:ac[i-1]}); i--; }
+    else { out.unshift({t:'i',c:bc[j-1]}); j--; }
+  }
+  return out;
+}
+
+function charHtmlPair(a, b) {
+  const diff = lcsChars(a, b);
+  if (!diff) {
+    return { oh: `<mark class="char-del">${esc(a)}</mark>`, nh: `<mark class="char-add">${esc(b)}</mark>` };
+  }
+  let oh = '', nh = '';
+  for (const {t, c} of diff) {
+    const e = esc(c);
+    if (t==='e') { oh += e; nh += e; }
+    else if (t==='d') oh += `<mark class="char-del">${e}</mark>`;
+    else              nh += `<mark class="char-add">${e}</mark>`;
+  }
+  return { oh, nh };
+}
+
+// ── Process raw diff → structured lines ─────────────────────────────
+function processDiff(raw) {
+  // Ensure deletions come before insertions in each change group
+  const ordered = [];
+  let i = 0;
+  while (i < raw.length) {
+    if (raw[i].t === 'e') { ordered.push(raw[i++]); continue; }
+    const dels = [], ins = [];
+    while (i < raw.length && raw[i].t !== 'e')
+      (raw[i].t === 'd' ? dels : ins).push(raw[i++]);
+    ordered.push(...dels, ...ins);
+  }
+
+  // Assign old/new line numbers
+  let on = 1, nn = 1;
+  const lines = ordered.map(x => {
+    const l = {...x};
+    if (x.t==='e') { l.on = on++; l.nn = nn++; }
+    if (x.t==='d') { l.on = on++; l.nn = null; }
+    if (x.t==='i') { l.on = null; l.nn = nn++; }
+    return l;
+  });
+
+  // Pair adjacent del+ins for char-level diff
+  for (let i = 0; i < lines.length - 1; i++) {
+    if (lines[i].t==='d' && lines[i+1].t==='i') {
+      const {oh, nh} = charHtmlPair(lines[i].s, lines[i+1].s);
+      lines[i].h   = oh;
+      lines[i+1].h = nh;
+    }
+  }
+  return lines;
+}
+
+// ── Build display rows (with context collapsing) ─────────────────────
+function buildRows(lines, fv) {
+  const n = lines.length;
+  const vis = new Uint8Array(n);
+
+  for (let i = 0; i < n; i++) {
+    if (lines[i].t !== 'e') {
+      const lo = Math.max(0, i-CTX), hi = Math.min(n-1, i+CTX);
+      for (let j = lo; j <= hi; j++) vis[j] = 1;
+    }
+  }
+  fv.forEach(i => { if (i < n) vis[i] = 1; });
+
+  const rows = [];
+  let colStart = -1, colIdx = [];
+  const flush = () => {
+    if (colIdx.length) { rows.push({t:'col', id:colStart, ix:colIdx}); colIdx=[]; colStart=-1; }
+  };
+  for (let i = 0; i < n; i++) {
+    if (vis[i]) { flush(); rows.push({t:'r', d:lines[i]}); }
+    else { if (colStart < 0) colStart = i; colIdx.push(i); }
+  }
+  flush();
+  return rows;
+}
+
+// ── Cell content ─────────────────────────────────────────────────────
+const lineHtml = line => line.h || esc(line.s);
+
+// ── Hunk header text ─────────────────────────────────────────────────
+function hunkHdr(rows, startIdx) {
+  let of=null, nf=null, oc=0, nc=0;
+  for (let j = startIdx; j < rows.length && rows[j].t==='r'; j++) {
+    const d = rows[j].d;
+    if (of===null && d.on!==null) of = d.on;
+    if (nf===null && d.nn!==null) nf = d.nn;
+    if (d.t !== 'i') oc++;
+    if (d.t !== 'd') nc++;
+  }
+  return `@@ -${of??1},${oc} +${nf??1},${nc} @@`;
+}
+
+// ── Expand row HTML ──────────────────────────────────────────────────
+function collapseRow(row, ncols) {
+  return `<tr class="expand-row"><td colspan="${ncols}">` +
+    `<button class="expand-btn" data-ix="${row.ix.join(',')}">`+
+    `&#9660; Show ${row.ix.length} hidden line${row.ix.length>1?'s':''}`+
+    `</button></td></tr>`;
+}
+
+// ── Render: Unified ──────────────────────────────────────────────────
+function renderUnified(rows, lines) {
+  if (!lines.some(l => l.t !== 'e'))
+    return `<tbody><tr><td colspan="4"><div class="no-diff">` +
+      `<div class="no-diff-icon">&#10003;</div><div>No differences found</div></div></td></tr></tbody>`;
+
+  let h = '<colgroup><col style="width:52px"><col style="width:52px">' +
+          '<col style="width:22px"><col></colgroup><tbody>';
+  let needHunk = true;
+
+  for (let ri = 0; ri < rows.length; ri++) {
+    const row = rows[ri];
+    if (row.t === 'col') { h += collapseRow(row, 4); needHunk = true; continue; }
+    if (needHunk) {
+      h += `<tr class="hunk"><td></td><td></td><td></td>` +
+           `<td class="hunk-content">${hunkHdr(rows, ri)}</td></tr>`;
+      needHunk = false;
+    }
+    const d  = row.d;
+    const cl = d.t==='e'?'ctx': d.t==='d'?'del':'add';
+    const mk = d.t==='e'?' ':   d.t==='d'?'-':'+';
+    h += `<tr class="${cl}">` +
+         `<td class="ln-old">${d.on??''}</td>` +
+         `<td class="ln-new">${d.nn??''}</td>` +
+         `<td class="line-marker">${mk}</td>` +
+         `<td class="line-content">${lineHtml(d)}</td></tr>`;
+  }
+  return h + '</tbody>';
+}
+
+// ── Render: Split ────────────────────────────────────────────────────
+function renderSplit(rows, lines) {
+  if (!lines.some(l => l.t !== 'e'))
+    return `<tbody><tr><td colspan="7"><div class="no-diff">` +
+      `<div class="no-diff-icon">&#10003;</div><div>No differences found</div></div></td></tr></tbody>`;
+
+  // Pre-pair adjacent del+ins rows for side-by-side display
+  const pr = [];
+  let i = 0;
+  while (i < rows.length) {
+    const r = rows[i];
+    if (r.t==='r' && r.d.t==='d' &&
+        i+1<rows.length && rows[i+1].t==='r' && rows[i+1].d.t==='i') {
+      pr.push({t:'p', L:r.d, R:rows[i+1].d}); i+=2;
+    } else { pr.push(r); i++; }
+  }
+
+  const SLN = (num, bg, co) =>
+    `<td class="sp-ln" style="${bg?`background:${bg};`:''}${co?`color:${co};`:''}">${num??''}</td>`;
+  const SMK = (ch, co) =>
+    `<td class="sp-mk" style="${co?`color:${co};`:''}">${ch}</td>`;
+  const SCT = (html, bg) =>
+    `<td class="sp-ct" style="${bg?`background:${bg};`:''}">${html}</td>`;
+  const SDIV = `<td class="sp-div"></td>`;
+
+  let h = '<colgroup>' +
+    '<col style="width:52px"><col style="width:22px"><col>' +
+    '<col style="width:1px">' +
+    '<col style="width:52px"><col style="width:22px"><col>' +
+    '</colgroup><tbody>';
+  let needHunk = true;
+
+  for (let ri = 0; ri < pr.length; ri++) {
+    const row = pr[ri];
+    if (row.t === 'col') { h += collapseRow(row, 7); needHunk = true; continue; }
+
+    if (needHunk) {
+      // Compute hunk header from pre-paired rows
+      let of=null, nf=null, oc=0, nc=0;
+      for (let j=ri; j<pr.length && (pr[j].t==='r'||pr[j].t==='p'); j++) {
+        const p=pr[j];
+        if (p.t==='p') {
+          if(of===null) of=p.L.on; if(nf===null) nf=p.R.nn; oc++; nc++;
+        } else {
+          const d=p.d;
+          if(of===null && d.on!==null) of=d.on; if(nf===null && d.nn!==null) nf=d.nn;
+          if(d.t!=='i') oc++; if(d.t!=='d') nc++;
+        }
+      }
+      h += `<tr class="hunk">` +
+           `<td colspan="3" class="hunk-content">@@ -${of??1},${oc} +${nf??1},${nc} @@</td>` +
+           `${SDIV}<td></td><td></td><td></td></tr>`;
+      needHunk = false;
+    }
+
+    if (row.t === 'p') {
+      const {L, R} = row;
+      h += `<tr>` +
+        SLN(L.on,'var(--del-ln)','var(--del-mark)') + SMK('-','var(--del-mark)') + SCT(lineHtml(L),'var(--del-row)') +
+        SDIV +
+        SLN(R.nn,'var(--add-ln)','var(--add-mark)') + SMK('+','var(--add-mark)') + SCT(lineHtml(R),'var(--add-row)') +
+        `</tr>`;
+    } else {
+      const d = row.d;
+      if (d.t === 'e') {
+        h += `<tr class="ctx">` +
+          `<td class="sp-ln" style="background:var(--surface2)">${d.on}</td>` +
+          `<td class="sp-mk" style="color:var(--muted)"> </td>` +
+          SCT(lineHtml(d)) + SDIV +
+          `<td class="sp-ln" style="background:var(--surface2)">${d.nn}</td>` +
+          `<td class="sp-mk" style="color:var(--muted)"> </td>` +
+          SCT(lineHtml(d)) + `</tr>`;
+      } else if (d.t === 'd') {
+        h += `<tr>` +
+          SLN(d.on,'var(--del-ln)','var(--del-mark)') + SMK('-','var(--del-mark)') + SCT(lineHtml(d),'var(--del-row)') +
+          SDIV + SLN(null) + SMK('') + SCT('') + `</tr>`;
+      } else {
+        h += `<tr>` +
+          SLN(null) + SMK('') + SCT('') + SDIV +
+          SLN(d.nn,'var(--add-ln)','var(--add-mark)') + SMK('+','var(--add-mark)') + SCT(lineHtml(d),'var(--add-row)') +
+          `</tr>`;
+      }
+    }
+  }
+  return h + '</tbody>';
+}
+
+// ── Re-render table ──────────────────────────────────────────────────
+function rerender() {
+  const rows = buildRows(DL, FV);
+  const table = document.getElementById('diff-table');
+  table.innerHTML = VIEW==='u' ? renderUnified(rows, DL) : renderSplit(rows, DL);
+  table.querySelectorAll('.expand-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      btn.dataset.ix.split(',').map(Number).forEach(i => FV.add(i));
+      rerender();
+    });
+  });
+}
+
+// ── Toggle view ──────────────────────────────────────────────────────
+function setView(v) {
+  VIEW = v;
+  document.getElementById('sv-u').classList.toggle('on', v==='u');
+  document.getElementById('sv-s').classList.toggle('on', v==='s');
+  if (DL.length) rerender();
+}
+
+// ── Main: generate diff ──────────────────────────────────────────────
+function run() {
+  const norm = s => s.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const a = norm(document.getElementById('ta-old').value).split('\n');
+  const b = norm(document.getElementById('ta-new').value).split('\n');
+  if (a.length>1 && a[a.length-1]==='') a.pop();
+  if (b.length>1 && b[b.length-1]==='') b.pop();
+
+  const fname = document.getElementById('fname').value || 'file.txt';
+  const raw = lcsLines(a, b);
+  DL = processDiff(raw);
+  FV = new Set();
+
+  const na = DL.filter(l=>l.t==='i').length;
+  const nd = DL.filter(l=>l.t==='d').length;
+
+  document.getElementById('diff-meta').innerHTML =
+    `<span>Changes in <strong>${esc(fname)}</strong></span>` +
+    (na ? `<span class="diff-stat diff-stat-add">+${na} addition${na>1?'s':''}</span>` : '') +
+    (nd ? `<span class="diff-stat diff-stat-del">-${nd} deletion${nd>1?'s':''}</span>` : '') +
+    (!na && !nd ? '<span>No changes</span>' : '');
+
+  document.getElementById('disp-fname').textContent = fname;
+  const pa = document.getElementById('pill-add');
+  const pd = document.getElementById('pill-del');
+  if (na) { pa.textContent=`+${na}`; pa.style.display=''; } else pa.style.display='none';
+  if (nd) { pd.textContent=`-${nd}`; pd.style.display=''; } else pd.style.display='none';
+
+  rerender();
+
+  const sec = document.getElementById('diff-section');
+  sec.classList.add('show');
+  setTimeout(() => sec.scrollIntoView({behavior:'smooth', block:'nearest'}), 50);
+}
+
+// Keyboard shortcut
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key==='Enter') { e.preventDefault(); run(); }
+});
+
+/* ── Auto cache ─────────────────────────────────────────────────────── */
+const CACHE_KEY = 'text-diff';
+const cacheInputs = ['ta-old','ta-new','fname'];
+function cacheSave() {
+  const d = {};
+  cacheInputs.forEach(id => { d[id] = document.getElementById(id).value; });
+  localStorage.setItem(CACHE_KEY, JSON.stringify(d));
+}
+function cacheLoad() {
+  const raw = localStorage.getItem(CACHE_KEY);
+  if (!raw) return;
+  try {
+    const d = JSON.parse(raw);
+    cacheInputs.forEach(id => {
+      const el = document.getElementById(id);
+      if (el && d[id] !== undefined) el.value = d[id];
+    });
+  } catch(e) {}
+}
+cacheInputs.forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', cacheSave);
+});
+window.addEventListener('DOMContentLoaded', cacheLoad);
+</script>
+</body>
+</html>

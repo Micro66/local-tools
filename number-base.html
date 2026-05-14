@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Number Base</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07090b;--surface:#0e1218;--surface2:#141a22;--border:#1c2530;--text:#a8b8c8;--muted:#4e6070;--subtle:#1e2830;--amber:#e89428;--amber-lo:rgba(232,148,40,.1);--mono:'IBM Plex Mono','Courier New',monospace;--display:'Bebas Neue',var(--mono)}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);font-size:13px;line-height:1.55;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:radial-gradient(circle,rgba(28,37,48,.9)1px,transparent 1px);background-size:28px 28px;background-position:14px 14px;pointer-events:none;z-index:0}
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.06)2px,rgba(0,0,0,.06)4px);pointer-events:none;z-index:999}
+.page{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:0 36px 60px}
+.header{display:flex;align-items:center;justify-content:space-between;padding:28px 0;border-bottom:1px solid var(--border);margin-bottom:32px}
+.header-left{display:flex;align-items:center;gap:14px}
+.header-back{color:var(--muted);font-size:18px;text-decoration:none;transition:color .15s;padding:4px 8px;border-radius:3px}
+.header-back:hover{color:var(--amber);background:var(--amber-lo)}
+.header-title{font-family:var(--display);font-size:28px;letter-spacing:.06em;color:#fff}
+.header-title .em{color:var(--amber)}
+.header-meta{font-size:10px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
+.toolbar{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.tool-btn{background:var(--surface2);border:1px solid var(--border);border-radius:3px;padding:5px 12px;color:var(--text);font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.06em;cursor:pointer;transition:all .15s;white-space:nowrap}
+.tool-btn:hover{border-color:var(--amber);color:var(--amber);background:var(--amber-lo)}
+.tool-btn.danger{border-color:var(--red);color:var(--red)}
+.tool-btn.danger:hover{background:rgba(215,58,73,.1)}
+.field-label{font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin-bottom:6px}
+.base-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:700px){.base-grid{grid-template-columns:1fr}}
+.base-card{background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:14px}
+.base-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.base-name{font-size:10px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
+.base-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:3px;padding:8px 10px;color:var(--text);font-family:var(--mono);font-size:13px;outline:none;transition:border-color .15s}
+.base-input:focus{border-color:var(--amber)}
+.base-input::placeholder{color:var(--muted)}
+.copy-btn{background:none;border:none;color:var(--amber);font-family:var(--mono);font-size:10px;cursor:pointer;padding:2px 6px;border-radius:2px;transition:background .15s}
+.copy-btn:hover{background:var(--amber-lo)}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="header">
+    <div class="header-left">
+      <a class="header-back" href="index.html">&#8592;</a>
+      <span class="header-title">NUMBER <span class="em">BASE</span></span>
+    </div>
+    <span class="header-meta">2 / 8 / 10 / 16</span>
+  </header>
+  <div class="toolbar">
+    <button class="tool-btn danger" onclick="clearAll()">清空</button>
+  </div>
+  <div class="base-grid">
+    <div class="base-card">
+      <div class="base-head"><span class="base-name">二进制 (2)</span><button class="copy-btn" onclick="copyVal('bin')">复制</button></div>
+      <input class="base-input" id="bin" placeholder="1010" oninput="fromBase(2)">
+    </div>
+    <div class="base-card">
+      <div class="base-head"><span class="base-name">八进制 (8)</span><button class="copy-btn" onclick="copyVal('oct')">复制</button></div>
+      <input class="base-input" id="oct" placeholder="12" oninput="fromBase(8)">
+    </div>
+    <div class="base-card">
+      <div class="base-head"><span class="base-name">十进制 (10)</span><button class="copy-btn" onclick="copyVal('dec')">复制</button></div>
+      <input class="base-input" id="dec" placeholder="10" oninput="fromBase(10)">
+    </div>
+    <div class="base-card">
+      <div class="base-head"><span class="base-name">十六进制 (16)</span><button class="copy-btn" onclick="copyVal('hex')">复制</button></div>
+      <input class="base-input" id="hex" placeholder="0A" oninput="fromBase(16)">
+    </div>
+  </div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+function fromBase(srcBase){
+  let val,srcId;
+  if(srcBase===2){val=$('bin').value.trim();srcId='bin'}
+  else if(srcBase===8){val=$('oct').value.trim();srcId='oct'}
+  else if(srcBase===10){val=$('dec').value.trim();srcId='dec'}
+  else{val=$('hex').value.trim();srcId='hex'}
+  if(!val){['bin','oct','dec','hex'].forEach(id=>{if(id!==srcId)$(id).value=''});return}
+  let num;
+  try{num=BigInt(parseInt(val,srcBase))}catch(e){return}
+  if(isNaN(Number(num)))return;
+  const n=Number(num);
+  if(srcId!=='bin')$('bin').value=n.toString(2);
+  if(srcId!=='oct')$('oct').value=n.toString(8);
+  if(srcId!=='dec')$('dec').value=String(n);
+  if(srcId!=='hex')$('hex').value=n.toString(16).toUpperCase();
+  localStorage.setItem('number-base',JSON.stringify({bin:$('bin').value,oct:$('oct').value,dec:$('dec').value,hex:$('hex').value}))
+}
+function copyVal(id){const v=$(id).value;if(v)navigator.clipboard.writeText(v).catch(()=>{})}
+function clearAll(){['bin','oct','dec','hex'].forEach(id=>$(id).value='');localStorage.removeItem('number-base')}
+window.addEventListener('DOMContentLoaded',()=>{const raw=localStorage.getItem('number-base');if(!raw)return;try{const d=JSON.parse(raw);if(d.dec){$('dec').value=d.dec;fromBase(10)}}catch(e){}});
+</script>
+</body>
+</html>

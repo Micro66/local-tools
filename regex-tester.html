@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Regex Tester</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#07090b;--surface:#0e1218;--surface2:#141a22;--border:#1c2530;--text:#a8b8c8;--muted:#4e6070;--subtle:#1e2830;
+  --amber:#e89428;--amber-lo:rgba(232,148,40,.1);--green:#46b06e;--red:#d73a49;
+  --mono:'IBM Plex Mono','Courier New',monospace;--display:'Bebas Neue',var(--mono);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);font-size:13px;line-height:1.55;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:radial-gradient(circle,rgba(28,37,48,.9)1px,transparent 1px);background-size:28px 28px;background-position:14px 14px;pointer-events:none;z-index:0}
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.06)2px,rgba(0,0,0,.06)4px);pointer-events:none;z-index:999}
+.page{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:0 36px 60px}
+
+.header{display:flex;align-items:center;justify-content:space-between;padding:28px 0;border-bottom:1px solid var(--border);margin-bottom:32px}
+.header-left{display:flex;align-items:center;gap:14px}
+.header-back{color:var(--muted);font-size:18px;text-decoration:none;transition:color .15s;padding:4px 8px;border-radius:3px}
+.header-back:hover{color:var(--amber);background:var(--amber-lo)}
+.header-title{font-family:var(--display);font-size:28px;letter-spacing:.06em;color:#fff}
+.header-title .em{color:var(--amber)}
+.header-meta{font-size:10px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
+
+.toolbar{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.tool-btn{background:var(--surface2);border:1px solid var(--border);border-radius:3px;padding:5px 12px;color:var(--text);font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.06em;cursor:pointer;transition:all .15s;white-space:nowrap}
+.tool-btn:hover{border-color:var(--amber);color:var(--amber);background:var(--amber-lo)}
+.tool-btn.primary{background:var(--amber);border-color:var(--amber);color:#000}
+.tool-btn.primary:hover{background:#f0a030;border-color:#f0a030}
+.tool-btn.danger{border-color:var(--red);color:var(--red)}
+.tool-btn.danger:hover{background:rgba(215,58,73,.1)}
+
+.io-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:700px){.io-grid{grid-template-columns:1fr}}
+.io-col{display:flex;flex-direction:column;gap:8px}
+.field-label{font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+
+textarea,.output-box,.regex-input{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:12px 14px;color:var(--text);font-family:var(--mono);font-size:12.5px;line-height:1.6;outline:none;transition:border-color .15s}
+textarea:focus,.regex-input:focus{border-color:var(--amber)}
+textarea::placeholder,.regex-input::placeholder{color:var(--muted)}
+textarea{min-height:280px;resize:vertical}
+.regex-input{min-height:40px;resize:vertical}
+.output-box{background:var(--surface2);overflow:auto;white-space:pre-wrap;word-break:break-all;min-height:280px}
+
+.flags-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.flag-item{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);cursor:pointer;user-select:none}
+.flag-item input{accent-color:var(--amber);width:14px;height:14px;cursor:pointer}
+.flag-item.on{color:var(--text)}
+
+.match-list{display:flex;flex-direction:column;gap:6px}
+.match-item{background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:8px 12px;font-size:11.5px;line-height:1.5}
+.match-num{color:var(--amber);font-weight:600;margin-right:8px}
+.match-group{color:var(--muted);font-size:10.5px;margin-top:4px}
+.group-tag{display:inline-block;background:var(--surface2);border:1px solid var(--border);border-radius:2px;padding:1px 5px;margin-right:4px}
+
+.replace-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media(max-width:700px){.replace-row{grid-template-columns:1fr}}
+
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+</style>
+</head>
+<body>
+
+<div class="page">
+  <header class="header">
+    <div class="header-left">
+      <a class="header-back" href="index.html">&#8592;</a>
+      <span class="header-title">REGEX <span class="em">TESTER</span></span>
+    </div>
+    <span class="header-meta">Match / Groups / Replace</span>
+  </header>
+
+  <div class="io-col" style="margin-bottom:14px">
+    <div class="field-label">正则表达式</div>
+    <input class="regex-input" id="regex-in" placeholder="输入正则，如 ^\w+@[a-z]+\.\w+$" oninput="doRegex()">
+  </div>
+
+  <div class="flags-row" id="flags-row">
+    <label class="flag-item on"><input type="checkbox" id="flag-g" checked onchange="toggleFlag(this);doRegex()"> g 全局</label>
+    <label class="flag-item"><input type="checkbox" id="flag-i" onchange="toggleFlag(this);doRegex()"> i 忽略大小写</label>
+    <label class="flag-item"><input type="checkbox" id="flag-m" onchange="toggleFlag(this);doRegex()"> m 多行</label>
+    <label class="flag-item"><input type="checkbox" id="flag-s" onchange="toggleFlag(this);doRegex()"> s . 匹配换行</label>
+    <label class="flag-item"><input type="checkbox" id="flag-u" onchange="toggleFlag(this);doRegex()"> u Unicode</label>
+  </div>
+
+  <div class="io-grid">
+    <div class="io-col">
+      <div class="field-label">测试文本</div>
+      <textarea id="text-in" placeholder="输入测试文本..." oninput="doRegex()"></textarea>
+    </div>
+    <div class="io-col">
+      <div class="field-label">匹配结果</div>
+      <div class="output-box" id="match-out">(无)</div>
+    </div>
+  </div>
+
+  <div class="replace-row">
+    <div class="io-col">
+      <div class="field-label">替换为 ($1 引用捕获组)</div>
+      <input class="regex-input" id="replace-in" placeholder="$1-$2 或 空字符串删除匹配" oninput="doReplace()">
+    </div>
+    <div class="io-col">
+      <div class="field-label">替换结果</div>
+      <div class="output-box" id="replace-out" style="min-height:80px">(无)</div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+function toggleFlag(cb){cb.closest('.flag-item').classList.toggle('on',cb.checked)}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function getFlags(){let f='';'gimsu'.split('').forEach(c=>{if(document.getElementById('flag-'+c).checked)f+=c});return f}
+function doRegex(){
+  const pattern=document.getElementById('regex-in').value,text=document.getElementById('text-in').value,out=document.getElementById('match-out');
+  if(!pattern||!text){out.innerHTML='(无)';doReplace();return}
+  let re;try{re=new RegExp(pattern,getFlags())}catch(e){out.innerHTML='<span style="color:var(--red)">&#10060; '+esc(e.message)+'</span>';return}
+  const matches=[];let m;
+  if(re.global){while((m=re.exec(text))!==null){matches.push(m);if(m.index===re.lastIndex)re.lastIndex++}}else{m=re.exec(text);if(m)matches.push(m)}
+  if(!matches.length){out.innerHTML='<span style="color:var(--muted)">无匹配</span>';doReplace();return}
+  let html='';
+  matches.forEach((mat,i)=>{
+    html+='<div class="match-item"><div><span class="match-num">#'+(i+1)+'</span>'+esc(mat[0])+'</div>';
+    if(mat.length>1){html+='<div class="match-group">';for(let g=1;g<mat.length;g++)if(mat[g]!==undefined)html+='<span class="group-tag">$'+g+': '+esc(mat[g])+'</span>';html+='</div>'}
+    html+='<div class="match-group">index: '+mat.index+(mat.groups?' | groups: '+esc(JSON.stringify(mat.groups)):'')+'</div></div>';
+  });
+  out.innerHTML=html;doReplace();
+}
+function doReplace(){
+  const pattern=document.getElementById('regex-in').value,text=document.getElementById('text-in').value,rep=document.getElementById('replace-in').value,out=document.getElementById('replace-out');
+  if(!pattern||!text){out.textContent='(无)';return}
+  try{const re=new RegExp(pattern,getFlags());out.textContent=text.replace(re,rep)}catch(e){out.innerHTML='<span style="color:var(--red)">&#10060; '+esc(e.message)+'</span>'}
+}
+const CACHE_KEY='regex-tester';
+function cacheSave(){const d={};['regex-in','text-in','replace-in'].forEach(id=>{const el=document.getElementById(id);if(el)d[id]=el.value});d.flags=getFlags();localStorage.setItem(CACHE_KEY,JSON.stringify(d))}
+function cacheLoad(){const raw=localStorage.getItem(CACHE_KEY);if(!raw)return;try{const d=JSON.parse(raw);['regex-in','text-in','replace-in'].forEach(id=>{const el=document.getElementById(id);if(el&&d[id]!==undefined)el.value=d[id]});if(d.flags){'gimsu'.split('').forEach(f=>{const cb=document.getElementById('flag-'+f);if(cb){cb.checked=d.flags.includes(f);toggleFlag(cb)}})}doRegex()}catch(e){}}
+['regex-in','text-in','replace-in'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('input',cacheSave)});
+document.getElementById('flags-row').addEventListener('change',cacheSave);
+window.addEventListener('DOMContentLoaded',cacheLoad);
+</script>
+</body>
+</html>

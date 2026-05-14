@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQL Formatter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07090b;--surface:#0e1218;--surface2:#141a22;--border:#1c2530;--text:#a8b8c8;--muted:#4e6070;--subtle:#1e2830;--amber:#e89428;--amber-lo:rgba(232,148,40,.1);--green:#46b06e;--red:#d73a49;--mono:'IBM Plex Mono','Courier New',monospace;--display:'Bebas Neue',var(--mono)}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);font-size:13px;line-height:1.55;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:radial-gradient(circle,rgba(28,37,48,.9)1px,transparent 1px);background-size:28px 28px;background-position:14px 14px;pointer-events:none;z-index:0}
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.06)2px,rgba(0,0,0,.06)4px);pointer-events:none;z-index:999}
+.page{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:0 36px 60px}
+.header{display:flex;align-items:center;justify-content:space-between;padding:28px 0;border-bottom:1px solid var(--border);margin-bottom:32px}
+.header-left{display:flex;align-items:center;gap:14px}
+.header-back{color:var(--muted);font-size:18px;text-decoration:none;transition:color .15s;padding:4px 8px;border-radius:3px}
+.header-back:hover{color:var(--amber);background:var(--amber-lo)}
+.header-title{font-family:var(--display);font-size:28px;letter-spacing:.06em;color:#fff}
+.header-title .em{color:var(--amber)}
+.header-meta{font-size:10px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
+.toolbar{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.tool-btn{background:var(--surface2);border:1px solid var(--border);border-radius:3px;padding:5px 12px;color:var(--text);font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.06em;cursor:pointer;transition:all .15s;white-space:nowrap}
+.tool-btn:hover{border-color:var(--amber);color:var(--amber);background:var(--amber-lo)}
+.tool-btn.primary{background:var(--amber);border-color:var(--amber);color:#000}
+.tool-btn.primary:hover{background:#f0a030;border-color:#f0a030}
+.tool-btn.danger{border-color:var(--red);color:var(--red)}
+.tool-btn.danger:hover{background:rgba(215,58,73,.1)}
+.io-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:700px){.io-grid{grid-template-columns:1fr}}
+.io-col{display:flex;flex-direction:column;gap:8px}
+.field-label{font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+textarea,.output-box{width:100%;min-height:420px;resize:vertical;background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:12px 14px;color:var(--text);font-family:var(--mono);font-size:12.5px;line-height:1.6;outline:none;transition:border-color .15s}
+textarea:focus{border-color:var(--amber)}
+textarea::placeholder{color:var(--muted)}
+.output-box{background:var(--surface2);overflow:auto;white-space:pre-wrap;word-break:break-all}
+.status-bar{padding:8px 14px;border-radius:3px;font-size:11px;display:flex;align-items:center;gap:8px;margin-bottom:10px;min-height:32px}
+.status-ok{background:rgba(70,176,110,.1);color:var(--green);border:1px solid rgba(70,176,110,.2)}
+.status-empty{background:transparent;border:1px dashed var(--border);color:var(--muted)}
+.kw{color:#ff7b72}.id{color:#a5d6ff}.str{color:#a5d6ff}.num{color:#79c0ff}.cm{color:var(--muted)}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="header">
+    <div class="header-left">
+      <a class="header-back" href="index.html">&#8592;</a>
+      <span class="header-title">SQL <span class="em">FORMATTER</span></span>
+    </div>
+    <span class="header-meta">Format / Minify / Highlight</span>
+  </header>
+  <div class="toolbar">
+    <button class="tool-btn primary" onclick="doFormat()">格式化</button>
+    <button class="tool-btn" onclick="doMinify()">压缩</button>
+    <button class="tool-btn" onclick="copyOut()">复制</button>
+    <button class="tool-btn danger" onclick="clearAll()">清空</button>
+  </div>
+  <div id="status" class="status-bar status-empty">输入 SQL 进行格式化</div>
+  <div class="io-grid">
+    <div class="io-col">
+      <div class="field-label">输入</div>
+      <textarea id="in" placeholder="SELECT id, name FROM users WHERE age > 18 ORDER BY name;"></textarea>
+    </div>
+    <div class="io-col">
+      <div class="field-label">输出</div>
+      <div class="output-box" id="out"></div>
+    </div>
+  </div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+function setStatus(type,html){const el=$('status');el.className='status-bar status-'+type;el.innerHTML=html}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+const KEYWORDS=['SELECT','FROM','WHERE','INSERT','UPDATE','DELETE','CREATE','DROP','ALTER','TABLE','JOIN','LEFT','RIGHT','INNER','OUTER','ON','AND','OR','NOT','NULL','AS','ORDER','BY','GROUP','HAVING','LIMIT','OFFSET','UNION','ALL','DISTINCT','VALUES','SET','INTO','INDEX','PRIMARY','KEY','FOREIGN','REFERENCES','CONSTRAINT','DEFAULT','AUTO_INCREMENT','UNIQUE','CHECK','BETWEEN','LIKE','IN','EXISTS','CASE','WHEN','THEN','ELSE','END','IF','IS','CAST','CONVERT','COUNT','SUM','AVG','MAX','MIN','COALESCE'];
+function tokenize(sql){
+  const tokens=[];let i=0;
+  while(i<sql.length){
+    const c=sql[i];
+    if(/\s/.test(c)){let s='';while(i<sql.length&&/\s/.test(sql[i]))s+=sql[i++];tokens.push({t:'ws',v:s})}
+    else if(c==='-'&&sql[i+1]==='-'){let s='';while(i<sql.length&&sql[i]!=='\n')s+=sql[i++];tokens.push({t:'cm',v:s})}
+    else if(c==='/'&&sql[i+1]==='*'){let s='';while(i<sql.length-1&&!(sql[i]==='*'&&sql[i+1]==='/'))s+=sql[i++];s+=sql[i]+sql[i+1];i+=2;tokens.push({t:'cm',v:s})}
+    else if(c==="'"||c==='"'){let s=c,q=c;i++;while(i<sql.length&&sql[i]!==q){if(sql[i]==='\\')s+=sql[i++];s+=sql[i++]}if(i<sql.length)s+=sql[i++];tokens.push({t:'str',v:s})}
+    else if(/[0-9]/.test(c)){let s='';while(i<sql.length&&/[0-9.]/.test(sql[i]))s+=sql[i++];tokens.push({t:'num',v:s})}
+    else if(/[a-zA-Z_]/.test(c)){let s='';while(i<sql.length&&/[a-zA-Z0-9_]/.test(sql[i]))s+=sql[i++];tokens.push({t:'id',v:s})}
+    else{tokens.push({t:'sym',v:c});i++}
+  }
+  return tokens;
+}
+function highlight(tokens){
+  return tokens.map(tok=>{
+    const v=esc(tok.v);
+    if(tok.t==='cm')return'<span class="cm">'+v+'</span>';
+    if(tok.t==='str')return'<span class="str">'+v+'</span>';
+    if(tok.t==='num')return'<span class="num">'+v+'</span>';
+    if(tok.t==='id'&&KEYWORDS.includes(tok.v.toUpperCase()))return'<span class="kw">'+v+'</span>';
+    return v;
+  }).join('');
+}
+function formatSQL(sql){
+  const tokens=tokenize(sql);let out='';let indent=0;let lastNewline=false;
+  const newlineKw=['SELECT','FROM','WHERE','ORDER','GROUP','HAVING','LIMIT','INSERT','UPDATE','DELETE','CREATE','DROP','ALTER','VALUES','SET','LEFT','RIGHT','INNER','OUTER','JOIN','UNION'];
+  const indentKw=['SELECT','WHERE','ORDER','GROUP','HAVING','INSERT','UPDATE','DELETE','CREATE','ALTER','JOIN'];
+  for(let i=0;i<tokens.length;i++){
+    const t=tokens[i],next=tokens[i+1];
+    if(t.t==='cm'){out+='\n'+t.v+'\n';lastNewline=true;continue}
+    if(t.t==='id'&&newlineKw.includes(t.v.toUpperCase())){
+      if(!lastNewline)out+='\n';
+      if(indentKw.includes(t.v.toUpperCase())){if(t.v.toUpperCase()==='JOIN'){indent=1}else if(t.v.toUpperCase()==='SELECT'){indent=0}else if(['WHERE','ORDER','GROUP','HAVING'].includes(t.v.toUpperCase())){indent=1}else{indent=1}}
+      out+='  '.repeat(indent)+t.v;lastNewline=false;
+    }else if(t.t==='sym'&&t.v===','){out+=t.v;if(next&&next.t!=='ws')out+=' '}
+    else if(t.t==='ws'){if(!lastNewline)out+=' '}
+    else{out+=t.v;lastNewline=false}
+  }
+  return out.trim().replace(/\n{3,}/g,'\n\n');
+}
+function doFormat(){const v=$('in').value.trim();if(!v){setStatus('empty','输入为空');return}$('out').innerHTML=highlight(tokenize(formatSQL(v)));setStatus('ok','&#10003; 格式化成功');cacheSave()}
+function doMinify(){const v=$('in').value.trim();if(!v){setStatus('empty','输入为空');return}const tokens=tokenize(v);const out=tokens.filter(t=>t.t!=='ws'&&t.t!=='cm').map(t=>t.v).join(' ').replace(/\s+/g,' ').trim();$('out').innerHTML=highlight(tokenize(out));setStatus('ok','&#10003; 压缩成功');cacheSave()}
+function copyOut(){const t=$('out').textContent;if(t)navigator.clipboard.writeText(t).catch(()=>{})}
+function clearAll(){$('in').value='';$('out').innerHTML='';setStatus('empty','已清空');localStorage.removeItem('sql-formatter')}
+const CACHE_KEY='sql-formatter';
+function cacheSave(){localStorage.setItem(CACHE_KEY,JSON.stringify({in:$('in').value}))}
+function cacheLoad(){const raw=localStorage.getItem(CACHE_KEY);if(!raw)return;try{const d=JSON.parse(raw);if(d.in){$('in').value=d.in;doFormat()}}catch(e){}}
+$('in').addEventListener('input',cacheSave);
+window.addEventListener('DOMContentLoaded',cacheLoad);
+</script>
+</body>
+</html>

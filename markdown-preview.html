@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Markdown Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07090b;--surface:#0e1218;--surface2:#141a22;--border:#1c2530;--text:#a8b8c8;--muted:#4e6070;--subtle:#1e2830;--amber:#e89428;--amber-lo:rgba(232,148,40,.1);--green:#46b06e;--mono:'IBM Plex Mono','Courier New',monospace;--display:'Bebas Neue',var(--mono)}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);font-size:13px;line-height:1.55;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:radial-gradient(circle,rgba(28,37,48,.9)1px,transparent 1px);background-size:28px 28px;background-position:14px 14px;pointer-events:none;z-index:0}
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.06)2px,rgba(0,0,0,.06)4px);pointer-events:none;z-index:999}
+.page{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:0 36px 60px}
+.header{display:flex;align-items:center;justify-content:space-between;padding:28px 0;border-bottom:1px solid var(--border);margin-bottom:32px}
+.header-left{display:flex;align-items:center;gap:14px}
+.header-back{color:var(--muted);font-size:18px;text-decoration:none;transition:color .15s;padding:4px 8px;border-radius:3px}
+.header-back:hover{color:var(--amber);background:var(--amber-lo)}
+.header-title{font-family:var(--display);font-size:28px;letter-spacing:.06em;color:#fff}
+.header-title .em{color:var(--amber)}
+.header-meta{font-size:10px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
+.toolbar{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.tool-btn{background:var(--surface2);border:1px solid var(--border);border-radius:3px;padding:5px 12px;color:var(--text);font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.06em;cursor:pointer;transition:all .15s;white-space:nowrap}
+.tool-btn:hover{border-color:var(--amber);color:var(--amber);background:var(--amber-lo)}
+.tool-btn.primary{background:var(--amber);border-color:var(--amber);color:#000}
+.tool-btn.primary:hover{background:#f0a030;border-color:#f0a030}
+.io-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:700px){.io-grid{grid-template-columns:1fr}}
+.io-col{display:flex;flex-direction:column;gap:8px}
+.field-label{font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+textarea{width:100%;min-height:500px;resize:vertical;background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:12px 14px;color:var(--text);font-family:var(--mono);font-size:12.5px;line-height:1.6;outline:none;transition:border-color .15s}
+textarea:focus{border-color:var(--amber)}
+textarea::placeholder{color:var(--muted)}
+.md-preview{width:100%;min-height:500px;background:var(--surface2);border:1px solid var(--border);border-radius:3px;padding:20px;color:var(--text);font-family:system-ui,-apple-system,sans-serif;font-size:13.5px;line-height:1.65;overflow:auto}
+.md-preview h1,.md-preview h2,.md-preview h3,.md-preview h4{margin-top:18px;margin-bottom:10px;font-weight:600;color:#fff;border-bottom:1px solid var(--border);padding-bottom:6px}
+.md-preview h1{font-size:22px}
+.md-preview h2{font-size:18px}
+.md-preview h3{font-size:15px;border:none;padding-bottom:0}
+.md-preview p{margin-bottom:10px}
+.md-preview code{background:var(--surface);padding:2px 5px;border-radius:3px;font-family:var(--mono);font-size:12px}
+.md-preview pre{background:var(--surface);padding:12px;border-radius:3px;overflow:auto;margin-bottom:10px}
+.md-preview pre code{background:none;padding:0}
+.md-preview blockquote{border-left:3px solid var(--amber);padding-left:12px;margin:10px 0;color:var(--muted)}
+.md-preview ul,.md-preview ol{padding-left:22px;margin-bottom:10px}
+.md-preview li{margin-bottom:4px}
+.md-preview table{width:100%;border-collapse:collapse;margin-bottom:10px}
+.md-preview th,.md-preview td{border:1px solid var(--border);padding:6px 10px;text-align:left}
+.md-preview th{background:var(--surface);font-weight:600}
+.md-preview hr{border:none;border-top:1px solid var(--border);margin:14px 0}
+.md-preview a{color:var(--amber);text-decoration:none}
+.md-preview a:hover{text-decoration:underline}
+.md-preview img{max-width:100%}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="header">
+    <div class="header-left">
+      <a class="header-back" href="index.html">&#8592;</a>
+      <span class="header-title">MARKDOWN <span class="em">PREVIEW</span></span>
+    </div>
+    <span class="header-meta">Live render</span>
+  </header>
+  <div class="io-grid">
+    <div class="io-col">
+      <div class="field-label">Markdown</div>
+      <textarea id="in" placeholder="# Hello
+
+This is **bold** and *italic*.
+
+```js
+const x = 1;
+```
+
+| Name | Age |
+|------|-----|
+| Alice | 30 |" oninput="render()"># Hello
+
+This is **bold** and *italic*.
+
+```js
+const x = 1;
+```
+
+| Name | Age |
+|------|-----|
+| Alice | 30 |</textarea>
+    </div>
+    <div class="io-col">
+      <div class="field-label">预览</div>
+      <div class="md-preview" id="preview"></div>
+    </div>
+  </div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function md(src){
+  let html='',lines=src.split('\n'),i=0;
+  function parseInline(s){
+    return s.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/\*([^*]+)\*/g,'<em>$1</em>').replace(/~~([^~]+)~~/g,'<del>$1</del>').replace(/\[([^\]]+)\]\(([^)]+)\)/g,'<a href="$2" target="_blank">$1</a>').replace(/!\[([^\]]*)\]\(([^)]+)\)/g,'<img alt="$1" src="$2">');
+  }
+  while(i<lines.length){
+    const line=lines[i];
+    if(line.startsWith('# ')){html+='<h1>'+parseInline(line.slice(2))+'</h1>\n';i++}
+    else if(line.startsWith('## ')){html+='<h2>'+parseInline(line.slice(3))+'</h2>\n';i++}
+    else if(line.startsWith('### ')){html+='<h3>'+parseInline(line.slice(4))+'</h3>\n';i++}
+    else if(line.startsWith('> ')){let s='';while(i<lines.length&&lines[i].startsWith('> ')){s+=lines[i].slice(2)+'\n';i++}html+='<blockquote>'+parseInline(s.trim())+'</blockquote>\n'}
+    else if(line.startsWith('```')){const lang=line.slice(3).trim();let code='';i++;while(i<lines.length&&!lines[i].startsWith('```')){code+=lines[i]+'\n';i++}html+='<pre><code>'+esc(code.trim())+'</code></pre>\n';i++}
+    else if(line.startsWith('|')){let rows=[];while(i<lines.length&&lines[i].startsWith('|')){rows.push(lines[i]);i++}if(rows.length>2){html+='<table>';rows.forEach((r,ri)=>{if(ri===1)return;const cols=r.split('|').slice(1,-1);const tag=ri===0?'th':'td';html+='<tr>'+cols.map(c=>'<'+tag+'>'+parseInline(c.trim())+'</'+tag+'>').join('')+'</tr>'});html+='</table>\n'}else{i-=rows.length}}
+    else if(line.startsWith('- ')){let items='';while(i<lines.length&&lines[i].startsWith('- ')){items+='<li>'+parseInline(lines[i].slice(2))+'</li>\n';i++}html+='<ul>'+items+'</ul>\n'}
+    else if(/^\d+\. /.test(line)){let items='';while(i<lines.length&&/^\d+\. /.test(lines[i])){items+='<li>'+parseInline(lines[i].replace(/^\d+\. /,''))+'</li>\n';i++}html+='<ol>'+items+'</ol>\n'}
+    else if(line.trim()===''){html+='\n';i++}
+    else if(line==='---'){html+='<hr>\n';i++}
+    else{html+='<p>'+parseInline(line)+'</p>\n';i++}
+  }
+  return html;
+}
+function render(){$('preview').innerHTML=md($('in').value);localStorage.setItem('md-preview',JSON.stringify({in:$('in').value}))}
+window.addEventListener('DOMContentLoaded',()=>{const raw=localStorage.getItem('md-preview');if(raw){try{const d=JSON.parse(raw);if(d.in){$('in').value=d.in}}catch(e){}}render()});
+</script>
+</body>
+</html>

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTTP Request</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07090b;--surface:#0e1218;--surface2:#141a22;--border:#1c2530;--text:#a8b8c8;--muted:#4e6070;--subtle:#1e2830;--amber:#e89428;--amber-lo:rgba(232,148,40,.1);--green:#46b06e;--red:#d73a49;--mono:'IBM Plex Mono','Courier New',monospace;--display:'Bebas Neue',var(--mono)}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);font-size:13px;line-height:1.55;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:radial-gradient(circle,rgba(28,37,48,.9)1px,transparent 1px);background-size:28px 28px;background-position:14px 14px;pointer-events:none;z-index:0}
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.06)2px,rgba(0,0,0,.06)4px);pointer-events:none;z-index:999}
+.page{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:0 36px 60px}
+.header{display:flex;align-items:center;justify-content:space-between;padding:28px 0;border-bottom:1px solid var(--border);margin-bottom:28px}
+.header-left{display:flex;align-items:center;gap:14px}
+.header-back{color:var(--muted);font-size:18px;text-decoration:none;transition:color .15s;padding:4px 8px;border-radius:3px}
+.header-back:hover{color:var(--amber);background:var(--amber-lo)}
+.header-title{font-family:var(--display);font-size:28px;letter-spacing:.06em;color:#fff}
+.header-title .em{color:var(--amber)}
+.header-meta{font-size:10px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
+.field-label{font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);margin-bottom:6px}
+.req-bar{display:flex;gap:10px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
+.req-method{background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:8px 10px;color:var(--text);font-family:var(--mono);font-size:13px;outline:none}
+.req-url{flex:1;min-width:200px;background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:8px 10px;color:var(--text);font-family:var(--mono);font-size:13px;outline:none;transition:border-color .15s}
+.req-url:focus{border-color:var(--amber)}
+.req-url::placeholder{color:var(--muted)}
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tool-btn{background:var(--surface2);border:1px solid var(--border);border-radius:3px;padding:5px 12px;color:var(--text);font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.06em;cursor:pointer;transition:all .15s;white-space:nowrap}
+.tool-btn:hover{border-color:var(--amber);color:var(--amber);background:var(--amber-lo)}
+.tool-btn.primary{background:var(--amber);border-color:var(--amber);color:#000}
+.tool-btn.primary:hover{background:#f0a030;border-color:#f0a030}
+.input-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+@media(max-width:800px){.input-grid{grid-template-columns:1fr}}
+.input-col{display:flex;flex-direction:column;gap:6px}
+.kv-rows{display:flex;flex-direction:column;gap:6px;margin-bottom:6px}
+.kv-row{display:flex;gap:8px;align-items:center}
+.kv-key,.kv-val{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:6px 8px;color:var(--text);font-family:var(--mono);font-size:12px;outline:none;transition:border-color .15s}
+.kv-key:focus,.kv-val:focus{border-color:var(--amber)}
+.kv-key::placeholder,.kv-val::placeholder{color:var(--muted)}
+.kv-del{background:none;border:none;color:var(--red);font-size:14px;cursor:pointer;padding:2px 6px;border-radius:2px;transition:background .15s}
+.kv-del:hover{background:rgba(215,58,73,.1)}
+textarea{width:100%;min-height:90px;resize:vertical;background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:10px 12px;color:var(--text);font-family:var(--mono);font-size:12px;line-height:1.6;outline:none;transition:border-color .15s}
+textarea:focus{border-color:var(--amber)}
+textarea::placeholder{color:var(--muted)}
+.out-wrap{margin-top:18px;border-top:1px solid var(--border);padding-top:18px}
+.out-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:10px}
+.out-title{font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.out-status{font-size:11px;color:var(--green)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);padding-bottom:0;margin-bottom:10px}
+.tab{background:none;border:none;border-bottom:2px solid transparent;padding:5px 12px;color:var(--muted);font-family:var(--mono);font-size:11px;cursor:pointer;transition:all .15s;margin-bottom:-1px}
+.tab:hover{color:var(--text)}
+.tab.on{color:var(--amber);border-bottom-color:var(--amber)}
+.tab-panel{display:none}
+.tab-panel.on{display:block}
+.output-box{width:100%;min-height:80px;max-height:320px;background:var(--surface2);border:1px solid var(--border);border-radius:3px;padding:12px 14px;color:var(--text);font-family:var(--mono);font-size:12px;line-height:1.6;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.output-box.empty{color:var(--muted);font-style:italic}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="header">
+    <div class="header-left">
+      <a class="header-back" href="index.html">&#8592;</a>
+      <span class="header-title">HTTP <span class="em">REQUEST</span></span>
+    </div>
+    <span class="header-meta">cURL / Fetch / Axios</span>
+  </header>
+
+  <div class="req-bar">
+    <select class="req-method" id="method" onchange="gen()">
+      <option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option><option>HEAD</option><option>OPTIONS</option>
+    </select>
+    <input class="req-url" id="url" placeholder="https://api.example.com/users" oninput="gen()">
+    <div class="toolbar">
+      <button class="tool-btn" onclick="copyOut()">复制</button>
+      <button class="tool-btn" onclick="clearAll()">清空</button>
+    </div>
+  </div>
+
+  <div class="input-grid">
+    <div class="input-col">
+      <div class="field-label">Headers</div>
+      <div class="kv-rows" id="header-rows"></div>
+      <button class="tool-btn" onclick="addHeader()">+ 添加</button>
+    </div>
+    <div class="input-col">
+      <div class="field-label">Body</div>
+      <textarea id="body" placeholder='{"name":"Alice"}' oninput="gen()"></textarea>
+    </div>
+  </div>
+
+  <div class="out-wrap">
+    <div class="out-head">
+      <span class="out-title">Generated Code</span>
+      <span class="out-status" id="out-status" style="opacity:0">&#10003; generated</span>
+    </div>
+    <div class="tabs" id="tabs">
+      <button class="tab on" data-tab="curl" onclick="switchTab('curl')">cURL</button>
+      <button class="tab" data-tab="fetch" onclick="switchTab('fetch')">Fetch</button>
+      <button class="tab" data-tab="fetch-then" onclick="switchTab('fetch-then')">Fetch (then)</button>
+      <button class="tab" data-tab="axios" onclick="switchTab('axios')">Axios</button>
+    </div>
+    <div class="tab-panel on" id="panel-curl">
+      <div class="output-box empty" id="out-curl">输入 URL 自动生成 cURL 命令</div>
+    </div>
+    <div class="tab-panel" id="panel-fetch">
+      <div class="output-box empty" id="out-fetch">输入 URL 自动生成 Fetch 代码</div>
+    </div>
+    <div class="tab-panel" id="panel-fetch-then">
+      <div class="output-box empty" id="out-fetch-then">输入 URL 自动生成 Fetch (then) 代码</div>
+    </div>
+    <div class="tab-panel" id="panel-axios">
+      <div class="output-box empty" id="out-axios">输入 URL 自动生成 Axios 代码</div>
+    </div>
+  </div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+function switchTab(name){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.tab===name));document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('on',p.id==='panel-'+name))}
+function getHeaders(){const rows=$('header-rows').querySelectorAll('.kv-row');const h={};rows.forEach(r=>{const k=r.querySelector('.kv-key').value.trim();const v=r.querySelector('.kv-val').value.trim();if(k)h[k]=v});return h;}
+function addHeader(k='',v=''){const row=document.createElement('div');row.className='kv-row';row.innerHTML='<input class="kv-key" placeholder="Key" value="'+escAttr(k)+'">'+'<input class="kv-val" placeholder="Value" value="'+escAttr(v)+'">'+'<button class="kv-del" onclick="this.parentElement.remove();gen()">&times;</button>';$('header-rows').appendChild(row);row.querySelectorAll('input').forEach(i=>i.addEventListener('input',gen));}
+function escAttr(s){return s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function escShell(s){return "'"+s.replace(/'/g,"'\"'\"'")+"'"}
+function setOut(id,text){const el=$(id);el.textContent=text;el.classList.remove('empty');}
+function flashStatus(){const el=$('out-status');el.style.transition='none';el.style.opacity='1';setTimeout(()=>{el.style.transition='opacity 1.5s ease';el.style.opacity='0';},400);}
+function gen(){
+  const url=$('url').value.trim();const method=$('method').value;const headers=getHeaders();const body=$('body').value.trim();
+  if(!url){['out-curl','out-fetch','out-fetch-then','out-axios'].forEach(id=>{const el=$(id);el.textContent='输入 URL 自动生成代码';el.classList.add('empty');});$('out-status').style.opacity='0';return;}
+  const hasBody=body&&method!=='GET'&&method!=='HEAD';
+  let contentType='';if(hasBody){try{JSON.parse(body);contentType='application/json'}catch(e){contentType='text/plain'}}
+  /* cURL */
+  let curl='curl -X '+method+' '+escShell(url);
+  Object.entries(headers).forEach(([k,v])=>{curl+=' \\\n  -H '+escShell(k+': '+v)});
+  if(contentType&&!headers['Content-Type']&&!headers['content-type']){curl+=' \\\n  -H '+escShell('Content-Type: '+contentType)}
+  if(hasBody){curl+=' \\\n  -d '+escShell(body)}
+  setOut('out-curl',curl);
+  /* Fetch async */
+  const optLines=['method: "'+method+'"'];
+  if(Object.keys(headers).length||contentType){const hLines=[];Object.entries(headers).forEach(([k,v])=>hLines.push('    "'+k+'": "'+v+'"'));if(contentType&&!headers['Content-Type']&&!headers['content-type'])hLines.push('    "Content-Type": "'+contentType+'"');optLines.push('headers: {\n'+hLines.join(',\n')+'\n  }')}
+  if(hasBody)optLines.push('body: '+(/^[\{\[]/.test(body)?body:'"'+body.replace(/"/g,'\\"')+'"'));
+  const fetchCode='const response = await fetch("'+url+'", {\n  '+optLines.join(',\n  ')+'\n});\nconst data = await response.json();\nconsole.log(data);';
+  setOut('out-fetch',fetchCode);
+  /* Fetch then */
+  const thenCode='fetch("'+url+'", {\n  '+optLines.join(',\n  ')+'\n})\n  .then(res => res.json())\n  .then(data => console.log(data))\n  .catch(err => console.error(err));';
+  setOut('out-fetch-then',thenCode);
+  /* Axios */
+  let axios='axios.'+method.toLowerCase()+'("'+url+'"';
+  if(hasBody){axios+=', '+(/^[\{\[]/.test(body)?body:'"'+body.replace(/"/g,'\\"')+'"')}
+  if(Object.keys(headers).length){axios+=(hasBody?'':', null')+', { headers: { '+Object.entries(headers).map(([k,v])=>'"'+k+'": "'+v+'"').join(', ')+' } }'}
+  axios+=')\n  .then(res => console.log(res.data))\n  .catch(err => console.error(err));';
+  setOut('out-axios',axios);
+  flashStatus();
+  localStorage.setItem('http-request',JSON.stringify({url:url,method:method,body:body,headers:getHeaders()}));
+}
+function copyOut(){const active=document.querySelector('.tab.on');const tab=active?active.dataset.tab:'curl';const id='out-'+tab;const t=$(id).textContent;if(t&&!$(id).classList.contains('empty'))navigator.clipboard.writeText(t).catch(()=>{})}
+function clearAll(){$('url').value='';$('body').value='';$('header-rows').innerHTML='';addHeader('Content-Type','');addHeader('Authorization','');gen();localStorage.removeItem('http-request')}
+window.addEventListener('DOMContentLoaded',()=>{
+  addHeader('Content-Type','');addHeader('Authorization','');
+  const raw=localStorage.getItem('http-request');if(!raw)return;
+  try{const d=JSON.parse(raw);if(d.url)$('url').value=d.url;if(d.method)$('method').value=d.method;if(d.body)$('body').value=d.body;
+    $('header-rows').innerHTML='';if(d.headers){Object.entries(d.headers).forEach(([k,v])=>addHeader(k,v))}else{addHeader('Content-Type','');addHeader('Authorization','');}
+    gen();
+  }catch(e){}
+});
+</script>
+</body>
+</html>

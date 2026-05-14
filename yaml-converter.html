@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YAML Converter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07090b;--surface:#0e1218;--surface2:#141a22;--border:#1c2530;--text:#a8b8c8;--muted:#4e6070;--subtle:#1e2830;--amber:#e89428;--amber-lo:rgba(232,148,40,.1);--green:#46b06e;--red:#d73a49;--mono:'IBM Plex Mono','Courier New',monospace;--display:'Bebas Neue',var(--mono)}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);font-size:13px;line-height:1.55;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:radial-gradient(circle,rgba(28,37,48,.9)1px,transparent 1px);background-size:28px 28px;background-position:14px 14px;pointer-events:none;z-index:0}
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.06)2px,rgba(0,0,0,.06)4px);pointer-events:none;z-index:999}
+.page{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:0 36px 60px}
+.header{display:flex;align-items:center;justify-content:space-between;padding:28px 0;border-bottom:1px solid var(--border);margin-bottom:32px}
+.header-left{display:flex;align-items:center;gap:14px}
+.header-back{color:var(--muted);font-size:18px;text-decoration:none;transition:color .15s;padding:4px 8px;border-radius:3px}
+.header-back:hover{color:var(--amber);background:var(--amber-lo)}
+.header-title{font-family:var(--display);font-size:28px;letter-spacing:.06em;color:#fff}
+.header-title .em{color:var(--amber)}
+.header-meta{font-size:10px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase}
+.toolbar{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.tool-btn{background:var(--surface2);border:1px solid var(--border);border-radius:3px;padding:5px 12px;color:var(--text);font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.06em;cursor:pointer;transition:all .15s;white-space:nowrap}
+.tool-btn:hover{border-color:var(--amber);color:var(--amber);background:var(--amber-lo)}
+.tool-btn.primary{background:var(--amber);border-color:var(--amber);color:#000}
+.tool-btn.primary:hover{background:#f0a030;border-color:#f0a030}
+.tool-btn.danger{border-color:var(--red);color:var(--red)}
+.tool-btn.danger:hover{background:rgba(215,58,73,.1)}
+.io-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:700px){.io-grid{grid-template-columns:1fr}}
+.io-col{display:flex;flex-direction:column;gap:8px}
+.field-label{font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+textarea,.output-box{width:100%;min-height:420px;resize:vertical;background:var(--surface);border:1px solid var(--border);border-radius:3px;padding:12px 14px;color:var(--text);font-family:var(--mono);font-size:12.5px;line-height:1.6;outline:none;transition:border-color .15s}
+textarea:focus{border-color:var(--amber)}
+textarea::placeholder{color:var(--muted)}
+.output-box{background:var(--surface2);overflow:auto;white-space:pre-wrap;word-break:break-all}
+.status-bar{padding:8px 14px;border-radius:3px;font-size:11px;display:flex;align-items:center;gap:8px;margin-bottom:10px;min-height:32px}
+.status-ok{background:rgba(70,176,110,.1);color:var(--green);border:1px solid rgba(70,176,110,.2)}
+.status-err{background:rgba(215,58,73,.1);color:var(--red);border:1px solid rgba(215,58,73,.2)}
+.status-empty{background:transparent;border:1px dashed var(--border);color:var(--muted)}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="header">
+    <div class="header-left">
+      <a class="header-back" href="index.html">&#8592;</a>
+      <span class="header-title">YAML <span class="em">CONVERTER</span></span>
+    </div>
+    <span class="header-meta">YAML &harr; JSON</span>
+  </header>
+  <div class="toolbar">
+    <button class="tool-btn primary" onclick="yamlToJson()">YAML &rarr; JSON</button>
+    <button class="tool-btn primary" onclick="jsonToYaml()">JSON &rarr; YAML</button>
+    <button class="tool-btn" onclick="copyOut()">复制结果</button>
+    <button class="tool-btn danger" onclick="clearAll()">清空</button>
+  </div>
+  <div id="status" class="status-bar status-empty">输入 YAML 或 JSON 进行转换</div>
+  <div class="io-grid">
+    <div class="io-col">
+      <div class="field-label">输入</div>
+      <textarea id="in" placeholder="YAML:
+name: Alice
+age: 30
+hobbies:
+  - reading
+  - coding
+
+JSON:
+{&quot;name&quot;:&quot;Alice&quot;,&quot;age&quot;:30}"></textarea>
+    </div>
+    <div class="io-col">
+      <div class="field-label">输出</div>
+      <div class="output-box" id="out"></div>
+    </div>
+  </div>
+</div>
+<script>
+'use strict';
+function setStatus(type,html){const el=document.getElementById('status');el.className='status-bar status-'+type;el.innerHTML=html}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+/* ---------- Minimal YAML parser (subset) ---------- */
+function parseYAML(text){
+  const lines=text.split('\n');let i=0;
+  function parseValue(indent){
+    if(i>=lines.length)return null;
+    const line=lines[i];const trimmed=line.trim();
+    if(trimmed===''||trimmed.startsWith('#')){i++;return parseValue(indent)}
+    const curInd=getIndent(line);
+    if(curInd<indent)return null;
+    if(curInd>indent){i++;return parseValue(indent)}
+    if(trimmed==='null'||trimmed==='~'){i++;return null}
+    if(trimmed==='true'){i++;return true}
+    if(trimmed==='false'){i++;return false}
+    if(/^-?\d+$/.test(trimmed)){i++;return parseInt(trimmed,10)}
+    if(/^-?\d+\.\d+$/.test(trimmed)){i++;return parseFloat(trimmed)}
+    if(trimmed.startsWith('"')&&trimmed.endsWith('"')){i++;return trimmed.slice(1,-1)}
+    if(trimmed.startsWith("'")&&trimmed.endsWith("'")){i++;return trimmed.slice(1,-1)}
+    if(trimmed.startsWith('[')&&trimmed.endsWith(']')){i++;return trimmed.slice(1,-1).split(',').map(s=>parseScalar(s.trim()))}
+    if(trimmed.startsWith('{')&&trimmed.endsWith('}')){i++;return parseInlineObject(trimmed)}
+    if(trimmed.startsWith('- ')){return parseArray(indent)}
+    if(trimmed.includes(':')){return parseObject(indent)}
+    i++;return trimmed;
+  }
+  function getIndent(line){let n=0;while(n<line.length&&line[n]===' ')n++;return n}
+  function parseScalar(s){
+    if(s==='null'||s==='~')return null;if(s==='true')return true;if(s==='false')return false;
+    if(/^-?\d+$/.test(s))return parseInt(s,10);if(/^-?\d+\.\d+$/.test(s))return parseFloat(s);
+    if(s.startsWith('"')&&s.endsWith('"'))return s.slice(1,-1);if(s.startsWith("'")&&s.endsWith("'"))return s.slice(1,-1);
+    return s;
+  }
+  function parseInlineObject(s){const inner=s.slice(1,-1).trim();if(!inner)return {};const obj={};let k='',v='',inKey=true,inStr=false,strQ='';let depth=0;
+    for(let j=0;j<inner.length;j++){
+      const c=inner[j];
+      if(inStr){if(c===strQ&&inner[j-1]!=='\\'){inStr=false}else{k+=inKey?c:v+=c;continue}}
+      if(c==='"'||c==="'"){inStr=true;strQ=c;if(inKey)k+=c;else v+=c;continue}
+      if(c==='('||c==='['||c==='{'){depth++;if(inKey)k+=c;else v+=c;continue}
+      if(c===')'||c===']'||c==='}'){depth--;if(inKey)k+=c;else v+=c;continue}
+      if(c===':'&&depth===0&&inKey){inKey=false;continue}
+      if(c===','&&depth===0&&!inKey){obj[k.trim()]=parseScalar(v.trim());k='';v='';inKey=true;continue}
+      if(inKey)k+=c;else v+=c;
+    }
+    if(!inKey&&k.trim())obj[k.trim()]=parseScalar(v.trim());
+    return obj;
+  }
+  function parseArray(baseIndent){
+    const arr=[];
+    while(i<lines.length){
+      const line=lines[i];const trimmed=line.trim();
+      if(trimmed===''||trimmed.startsWith('#')){i++;continue}
+      const ind=getIndent(line);
+      if(ind<baseIndent)return arr;
+      if(!trimmed.startsWith('- ')){return arr}
+      i++;
+      const itemText=trimmed.slice(2);
+      if(itemText===''){const child=parseValue(baseIndent+2);arr.push(child===null?'':child);continue}
+      if(itemText.startsWith('[')&&itemText.endsWith(']')){arr.push(itemText.slice(1,-1).split(',').map(s=>parseScalar(s.trim())));continue}
+      if(itemText.startsWith('{')&&itemText.endsWith('}')){arr.push(parseInlineObject(itemText));continue}
+      if(itemText.includes(':')){i--;const child=parseValue(baseIndent+2);arr.push(child);continue}
+      arr.push(parseScalar(itemText));
+    }
+    return arr;
+  }
+  function parseObject(baseIndent){
+    const obj={};
+    while(i<lines.length){
+      const line=lines[i];const trimmed=line.trim();
+      if(trimmed===''||trimmed.startsWith('#')){i++;continue}
+      const ind=getIndent(line);
+      if(ind<baseIndent)return obj;
+      if(!trimmed.includes(':'))return obj;
+      const colon=trimmed.indexOf(':');const key=trimmed.slice(0,colon).trim();const rest=trimmed.slice(colon+1).trim();
+      i++;
+      if(rest===''){
+        if(i<lines.length){const nextInd=getIndent(lines[i]);if(nextInd>baseIndent){obj[key]=parseValue(nextInd);continue}}
+        obj[key]=null;continue;
+      }
+      if(rest.startsWith('[')&&rest.endsWith(']')){obj[key]=rest.slice(1,-1).split(',').map(s=>parseScalar(s.trim()));continue}
+      if(rest.startsWith('{')&&rest.endsWith('}')){obj[key]=parseInlineObject(rest);continue}
+      obj[key]=parseScalar(rest);
+    }
+    return obj;
+  }
+  return parseValue(0);
+}
+
+/* ---------- JSON to YAML ---------- */
+function toYAML(obj,indent=0){
+  const sp='  '.repeat(indent);
+  if(obj===null)return sp+'null';
+  if(typeof obj==='boolean')return sp+obj;
+  if(typeof obj==='number')return sp+obj;
+  if(typeof obj==='string'){
+    if(obj===''||/[\:\-\[\]\{\}\,\#\&\*\?\|\-\<\>\=\!\%\@\`\'\"\n\r]/.test(obj)||obj.startsWith(' ')||obj.endsWith(' ')){
+      return sp+'"'+obj.replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/\n/g,'\\n').replace(/\r/g,'\\r')+'"';
+    }
+    return sp+obj;
+  }
+  if(Array.isArray(obj)){
+    if(!obj.length)return sp+'[]';
+    return obj.map(v=>{
+      if(v!==null&&typeof v==='object'){const inner=toYAML(v,indent+1).slice((indent+1)*2);return sp+'- '+inner}
+      const scalar=toYAML(v,0).slice(sp.length);return sp+'- '+scalar;
+    }).join('\n');
+  }
+  const keys=Object.keys(obj);
+  if(!keys.length)return sp+'{}';
+  return keys.map(k=>{
+    const v=obj[k];const key=/[\:\s\#\'\"]/.test(k)?JSON.stringify(k):k;
+    if(v!==null&&typeof v==='object'){const inner=toYAML(v,indent+1);return sp+key+':\n'+inner}
+    return sp+key+': '+toYAML(v,0).slice(sp.length);
+  }).join('\n');
+}
+
+function yamlToJson(){
+  const raw=document.getElementById('in').value.trim();if(!raw){setStatus('empty','输入为空');return}
+  try{const obj=parseYAML(raw);document.getElementById('out').textContent=JSON.stringify(obj,null,2);setStatus('ok','&#10003; YAML &rarr; JSON');cacheSave()}catch(e){setStatus('err','&times; '+esc(e.message))}
+}
+function jsonToYaml(){
+  const raw=document.getElementById('in').value.trim();if(!raw){setStatus('empty','输入为空');return}
+  try{let obj=JSON.parse(raw);document.getElementById('out').textContent=toYAML(obj);setStatus('ok','&#10003; JSON &rarr; YAML');cacheSave()}catch(e){setStatus('err','&times; '+esc(e.message))}
+}
+function copyOut(){const t=document.getElementById('out').textContent;if(t)navigator.clipboard.writeText(t).catch(()=>{})}
+function clearAll(){document.getElementById('in').value='';document.getElementById('out').textContent='';setStatus('empty','已清空');localStorage.removeItem('yaml-converter')}
+const CACHE_KEY='yaml-converter';
+function cacheSave(){localStorage.setItem(CACHE_KEY,JSON.stringify({in:document.getElementById('in').value}))}
+function cacheLoad(){const raw=localStorage.getItem(CACHE_KEY);if(!raw)return;try{const d=JSON.parse(raw);if(d.in){document.getElementById('in').value=d.in}}catch(e){}}
+document.getElementById('in').addEventListener('input',cacheSave);
+window.addEventListener('DOMContentLoaded',cacheLoad);
+</script>
+</body>
+</html>
